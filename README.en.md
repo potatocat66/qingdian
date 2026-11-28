@@ -85,7 +85,7 @@ Pick the right package on the [Releases](https://github.com/potatocat66/qingdian
 - **Lightweight**: install the .NET 10 Desktop Runtime and Windows App Runtime 1.8 first (see Requirements below)
 - **Portable**: bundles both runtimes — extract and run `WinUIClicker.exe`, nothing to install
 
-> The lightweight build is also mirrored in the repo: [`release/QingDian-win-x64-v1.2.0.zip`](release/QingDian-win-x64-v1.2.0.zip).
+> The lightweight build is also mirrored in the repo: [`release/QingDian-win-x64-v1.2.1.zip`](release/QingDian-win-x64-v1.2.1.zip).
 
 ## Project layout
 
@@ -186,6 +186,7 @@ You are responsible for any consequences of using this tool.
 ## License
 
 [MIT](LICENSE)
+
 
 
 

@@ -85,7 +85,7 @@ winget install Microsoft.WindowsAppRuntime.1.8
 - **轻量版**：先按下方「系统要求」安装 .NET 10 Desktop Runtime 与 Windows App Runtime 1.8
 - **免安装版**：自带 .NET 与 WinUI 运行时，解压后双击 `WinUIClicker.exe` 即可，适合不想装运行库或换机临时使用
 
-> 仓库内也放了一份轻量版：[`release/QingDian-win-x64-v1.2.0.zip`](release/QingDian-win-x64-v1.2.0.zip)。
+> 仓库内也放了一份轻量版：[`release/QingDian-win-x64-v1.2.1.zip`](release/QingDian-win-x64-v1.2.1.zip)。
 
 ## 项目结构
 
@@ -202,6 +202,7 @@ end
 ## 许可证
 
 [MIT](LICENSE)
+
 
 
 
