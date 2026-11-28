@@ -1,4 +1,4 @@
-# 预编译包
+﻿# 预编译包
 
 本目录存放仓库内置的轻量版发布包；免安装版请从 [Releases](https://github.com/potatocat66/qingdian/releases) 下载。
 
@@ -7,8 +7,8 @@
 | 轻量版 | `QingDian-win-x64-v1.1.0.zip` | 10.43 MB | 需要（装一次） |
 | 免安装版 | `QingDian-win-x64-selfcontained.zip`（Release） | 84.23 MB | 不需要 |
 
-- 轻量版 SHA256：`d9dd2726df2f0c007134aeab058766abf3e774ecf798fe9f9a18008702a38d4f`
-- 免安装版 SHA256：`326a59f37003abb1de44880baf88bf3c48671399382159c6b676c90eba07565f`
+- 轻量版 SHA256：`48f857d852a758358c3a5fa474a12de26bdb5e2147d60faefc6101310513c58a`
+- 免安装版 SHA256：`97e31de35ebae25a6f55f0d778a30686869b051c07ecbdd25ce7a56f42c82c92`
 
 ## 轻量版使用
 
@@ -34,3 +34,4 @@
 
 - 配置与宏保存在程序目录 `Data\` 下
 - 校验：`Get-FileHash .\QingDian-win-x64-v1.1.0.zip -Algorithm SHA256`
+
