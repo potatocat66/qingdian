@@ -1,0 +1,112 @@
+# QingDian (轻点)
+
+> A lightweight, modern, scriptable automation tool for Windows:
+> auto-clicker, macros and recording/playback.
+
+**English** | [简体中文](README.md)
+
+[![build](https://github.com/potatocat66/qingdian/actions/workflows/build.yml/badge.svg)](https://github.com/potatocat66/qingdian/actions/workflows/build.yml)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4)](https://github.com/potatocat66/qingdian)
+[![.NET](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com/download)
+
+![Main window](docs/screenshots/click.png)
+
+## Features
+
+- **5 click modes** — single, double, hold, alternate left/right, burst-then-pause
+- **Human-like jitter** — interval ±ms and position ±px, anchored to the start point (no drift)
+- **Per-macro click profile** — each macro remembers its own mode and parameters
+- **Macros** — click / wait / key / scroll / find-color / find-image / call-macro
+- **Image search** — 8× pyramid prefilter + local refine + multi-scale (1.0 / 0.95 / 1.05); ~1.2 s for a 100×60 template on a 1920×1080 screen
+- **Script DSL** — `wait / click / move / key / scroll / loop … end`, bilingual keywords, per-line errors
+- **Recorder** — mouse clicks, wheel, keyboard, modifier combos, mouse trajectories (with simplification)
+- **Tray** — close to tray and keep hotkeys alive; start/stop from the tray menu
+- **Fault isolation** — each feature is guarded independently; one failing feature cannot take down the others
+- **Config migration** — export/import a zip with macros, settings and image templates
+- **Windows 10 / 11** — minimum Windows 10 1809, PerMonitorV2 high-DPI aware
+
+## Screenshots
+
+| Clicker | Macros |
+|---|---|
+| ![](docs/screenshots/click.png) | ![](docs/screenshots/macro.png) |
+
+| Settings | Recorder |
+|---|---|
+| ![](docs/screenshots/settings.png) | ![](docs/screenshots/record.png) |
+
+## Hotkeys
+
+| Key | Action |
+|---|---|
+| `F8` | start / stop clicking |
+| `F9` | start / stop the selected macro |
+| `F12` | emergency stop (clicker + macro) |
+
+All hotkeys are configurable in Settings. Prefer keys not used by your games.
+
+## Requirements
+
+- Windows 10 1809 (build 17763) or newer, or Windows 11
+- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download) (x64)
+- [Windows App Runtime 1.8](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads)
+
+## Download
+
+Grab `QingDian-win-x64.zip` from [Releases](https://github.com/potatocat66/qingdian/releases),
+extract it and run `WinUIClicker.exe`.
+
+## Build
+
+```powershell
+dotnet build WinuiClicker.csproj -c Release -r win-x64
+```
+
+Output: `bin\Release\net10.0-windows10.0.19041.0\win-x64\`
+
+Or use the helper script:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Zip
+```
+
+> **Do not** use `dotnet publish` for WinUI 3 projects — the output is missing `.xbf` / `.pri`
+> and the app crashes on startup. Use the `dotnet build` output directory instead.
+
+## Tests
+
+```powershell
+dotnet run --project tests/Harness/Harness.csproj -c Release
+```
+
+24 assertions covering the script parser, fault isolation and safe zip extraction (no GUI needed).
+
+## Compatibility notes
+
+- **Elevated targets** — Windows UIPI blocks input from lower-integrity processes; use
+  “Restart as administrator” in Settings.
+- **Legacy apps/games** — if clicks are ignored, enable “Legacy click compatibility”
+  (switches to `mouse_event`).
+- **Anti-cheat** — kernel-level protection may block all user-mode input simulation;
+  this project does not attempt to bypass it.
+
+## Known limitations
+
+- Multi-scale matching covers ±5% only
+- Image search is slower than OpenCV template matching (no heavy dependencies by design)
+- In-process isolation cannot catch `AccessViolation` / stack overflow
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Issues and pull requests are welcome.
+
+## Disclaimer
+
+Use this tool only for legitimate automation (testing, repetitive-task assistance, etc.).
+Comply with the terms of service of the software you interact with and with local law.
+You are responsible for any consequences of using this tool.
+
+## License
+
+[MIT](LICENSE)

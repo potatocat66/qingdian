@@ -1,7 +1,14 @@
-# 轻点（QingDian）
+# 轻点 · QingDian
 
 > 轻量、现代、可脚本化的 Windows 自动化工具：连点 / 宏 / 录制回放。
-> A lightweight, modern, scriptable automation tool for Windows (auto-clicker, macros and recording).
+> A lightweight, modern, scriptable automation tool for Windows.
+
+[English](README.en.md) | **简体中文**
+
+[![build](https://github.com/potatocat66/qingdian/actions/workflows/build.yml/badge.svg)](https://github.com/potatocat66/qingdian/actions/workflows/build.yml)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4)](https://github.com/potatocat66/qingdian)
+[![.NET](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com/download)
 
 ![主界面](docs/screenshots/click.png)
 
@@ -45,6 +52,10 @@
 - [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download)（x64）
 - [Windows App Runtime 1.8](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads)
 
+## 下载
+
+前往 [Releases](https://github.com/potatocat66/qingdian/releases) 下载 `QingDian-win-x64.zip`，解压后运行 `WinUIClicker.exe`。
+
 ## 构建
 
 ```powershell
@@ -72,13 +83,6 @@ dotnet run --project tests/Harness/Harness.csproj -c Release
 
 覆盖脚本解析、功能隔离、安全解包共 24 项断言（无需 GUI 环境）。
 
-## 使用
-
-1. 运行 `WinUIClicker.exe`
-2. 按 `F8` 开始连点，`F9` 运行当前宏，`F12` 随时停止
-3. 点窗口 × 会收进托盘（可在设置里改成直接退出）
-4. 宏与配置保存在程序目录 `Data\` 下
-
 ## 兼容性
 
 - **以管理员运行的程序**：Windows UIPI 限制，需要点「以管理员身份重启」后再操作
@@ -90,6 +94,10 @@ dotnet run --project tests/Harness/Harness.csproj -c Release
 - 多尺度找图仅覆盖 ±5% 缩放
 - 找图速度仍慢于 OpenCV 模板匹配（本项目不引入大体积依赖）
 - 进程内隔离无法拦截 `AccessViolation` / 栈溢出等进程级崩溃
+
+## 参与贡献
+
+见 [CONTRIBUTING.md](CONTRIBUTING.md)。欢迎提 Issue、PR、改进文档。
 
 ## 免责声明
 
