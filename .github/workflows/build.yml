@@ -1,0 +1,36 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore WinuiClicker.csproj
+
+      - name: Build
+        run: dotnet build WinuiClicker.csproj -c Release -r win-x64 --no-restore
+
+      - name: Test
+        run: dotnet run --project tests/Harness/Harness.csproj -c Release
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: QingDian-win-x64
+          path: bin/Release/net10.0-windows10.0.19041.0/win-x64/
+          if-no-files-found: error

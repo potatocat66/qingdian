@@ -1,0 +1,102 @@
+# 轻点（QingDian）
+
+> 轻量、现代、可脚本化的 Windows 自动化工具：连点 / 宏 / 录制回放。
+> A lightweight, modern, scriptable automation tool for Windows (auto-clicker, macros and recording).
+
+![主界面](docs/screenshots/click.png)
+
+## 特性
+
+- **5 种点击模式**：单点、双击、长按、左右交替、连点后停顿
+- **拟人化抖动**：间隔 ±ms、落点 ±px，围绕起点不累积漂移
+- **每个宏独立点击配置**：选中宏自动套用，修改即写回
+- **宏系统**：点击 / 等待 / 按键 / 滚轮 / 找色 / 找图 / 调用宏
+- **找图**：8 倍金字塔粗筛 + 局部精修 + 多尺度（1.0 / 0.95 / 1.05），全屏 1920×1080 约 1.2 秒
+- **脚本 DSL**：`wait / click / move / key / scroll / loop … end`，中英双语，行号报错
+- **录制回放**：鼠标点击、滚轮、键盘、组合键、鼠标轨迹，轨迹可自动简化
+- **托盘后台**：点 × 收进托盘继续响应热键；托盘菜单直接开始/停止
+- **故障隔离**：每个功能独立熔断，单个功能异常不影响其它功能
+- **配置迁移**：导出/导入 zip（含宏、设置、找图模板）
+- **Win10 / Win11**：最低 Windows 10 1809，PerMonitorV2 高 DPI
+
+## 截图
+
+| 连点 | 宏 |
+|---|---|
+| ![](docs/screenshots/click.png) | ![](docs/screenshots/macro.png) |
+
+| 设置 | 录制回放 |
+|---|---|
+| ![](docs/screenshots/settings.png) | ![](docs/screenshots/record.png) |
+
+## 热键
+
+| 键 | 功能 |
+|---|---|
+| `F8` | 开始 / 停止连点 |
+| `F9` | 开始 / 停止宏 |
+| `F12` | 紧急停止（连点 + 宏） |
+
+热键均可在「设置」页自定义；建议避开游戏占用的按键。
+
+## 系统要求
+
+- Windows 10 1809（build 17763）及以上 / Windows 11
+- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download)（x64）
+- [Windows App Runtime 1.8](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads)
+
+## 构建
+
+```powershell
+# 还原 + 编译（框架依赖，推荐）
+dotnet build WinuiClicker.csproj -c Release -r win-x64
+
+# 产物
+bin\Release\net10.0-windows10.0.19041.0\win-x64\
+```
+
+或使用脚本一键构建并打包：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Zip
+```
+
+> 注意：WinUI 3 项目**不要**用 `dotnet publish`（会缺 `.xbf` / `.pri` 导致启动崩溃），
+> 直接使用 `dotnet build` 的输出目录即可。
+
+## 测试
+
+```powershell
+dotnet run --project tests/Harness/Harness.csproj -c Release
+```
+
+覆盖脚本解析、功能隔离、安全解包共 24 项断言（无需 GUI 环境）。
+
+## 使用
+
+1. 运行 `WinUIClicker.exe`
+2. 按 `F8` 开始连点，`F9` 运行当前宏，`F12` 随时停止
+3. 点窗口 × 会收进托盘（可在设置里改成直接退出）
+4. 宏与配置保存在程序目录 `Data\` 下
+
+## 兼容性
+
+- **以管理员运行的程序**：Windows UIPI 限制，需要点「以管理员身份重启」后再操作
+- **老程序/老游戏**：如不响应点击，可打开「旧版点击兼容」（改用 `mouse_event`）
+- **反作弊游戏**：内核级保护可能拦截所有用户态输入模拟，本项目不提供绕过
+
+## 已知限制
+
+- 多尺度找图仅覆盖 ±5% 缩放
+- 找图速度仍慢于 OpenCV 模板匹配（本项目不引入大体积依赖）
+- 进程内隔离无法拦截 `AccessViolation` / 栈溢出等进程级崩溃
+
+## 免责声明
+
+本工具仅用于合法的自动化场景（测试、重复操作辅助等）。
+请遵守目标软件的服务条款与当地法律法规；因使用本工具产生的账号封禁、
+数据丢失或其它后果由使用者自行承担。作者不对任何间接损失负责。
+
+## 许可证
+
+[MIT](LICENSE)

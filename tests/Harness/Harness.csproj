@@ -1,0 +1,18 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <RootNamespace>QingDian.Harness</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="..\..\ScriptParser.cs" />
+    <Compile Include="..\..\MacroStore.cs" />
+    <Compile Include="..\..\Settings.cs" />
+    <Compile Include="..\..\FaultGuard.cs" />
+    <Compile Include="..\..\SafePackage.cs" />
+  </ItemGroup>
+</Project>

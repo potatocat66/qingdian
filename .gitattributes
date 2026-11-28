@@ -1,0 +1,12 @@
+# 统一换行，避免 Windows/Linux 差异
+* text=auto
+
+*.cs    text diff=csharp
+*.xaml  text
+*.xml   text
+*.csproj text
+*.md    text
+*.ps1   text
+*.yml   text
+*.png   binary
+*.ico   binary
