@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using WinuiClicker;
 
 namespace WinuiClicker
@@ -232,7 +232,9 @@ namespace ScriptTest
             public List<string> Reports { get; } = new();
             public string LastParam { get; private set; } = string.Empty;
 
+            private Action<string, ScriptValue>? _setVariable;
             public void AttachEvaluator(Func<string, ScriptValue> evaluator) => _evaluate = evaluator;
+            public void AttachVariables(Action<string, ScriptValue> setter) => _setVariable = setter;
 
             public ScriptValue GetVariable(string name) => name.ToLowerInvariant() switch
             {
@@ -246,6 +248,12 @@ namespace ScriptTest
             public ScriptHostResult ExecuteLeaf(MacroAction action, CancellationToken token)
             {
                 Leaves.Add($"{action.Kind}:{action.Describe()}");
+                if (action.Kind is MacroActionKind.FindColor or MacroActionKind.FindImage)
+                {
+                    _setVariable?.Invoke("found", ScriptValue.Bool(true));
+                    _setVariable?.Invoke("found_x", ScriptValue.Number(100));
+                    _setVariable?.Invoke("found_y", ScriptValue.Number(200));
+                }
                 if (_evaluate is not null && action.Kind == MacroActionKind.MouseClick && !string.IsNullOrWhiteSpace(action.ParamA))
                 {
                     LastParam = $"{_evaluate(action.ParamA).AsText()},{_evaluate(action.ParamB).AsText()}";
@@ -379,4 +387,5 @@ namespace ScriptTest
         }
     }
 }
+
 

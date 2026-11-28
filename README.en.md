@@ -85,7 +85,7 @@ Pick the right package on the [Releases](https://github.com/potatocat66/qingdian
 - **Lightweight**: install the .NET 10 Desktop Runtime and Windows App Runtime 1.8 first (see Requirements below)
 - **Portable**: bundles both runtimes — extract and run `WinUIClicker.exe`, nothing to install
 
-> The lightweight build is also mirrored in the repo: [`release/QingDian-win-x64-v1.2.1.zip`](release/QingDian-win-x64-v1.2.1.zip).
+> The lightweight build is also mirrored in the repo: [`release/QingDian-win-x64-v1.3.0.zip`](release/QingDian-win-x64-v1.3.0.zip).
 
 ## Project layout
 
@@ -155,7 +155,8 @@ end
 - **Loops**: `while … end`, `for i = 1 to 10 [step 2] … end`, `loop 5 … end`
 - **Flow**: `break` / `continue`
 - **Built-ins**: `random randomf abs min max round floor ceil sqrt pow len upper lower contains str num`
-- **Built-in variables**: `mouse_x mouse_y screen_w screen_h now tick count`
+- **Built-in variables**: `mouse_x mouse_y screen_w screen_h now tick count found found_x found_y`
+- **Find color/image**: `findcolor #12AB34 10 2000`, `findimage "Data/shots/a.png" 0.9` — results populate `found/found_x/found_y` for `if` checks
 - **Expressions in commands**: `click (x + 10) (y * 2) left`, `wait 0.5 + 0.2`
 - **Safety limits**: 200k script characters, 20k actions; runaway loops are stopped by step/iteration limits
 ## Compatibility notes
@@ -186,6 +187,8 @@ You are responsible for any consequences of using this tool.
 ## License
 
 [MIT](LICENSE)
+
+
 
 
 

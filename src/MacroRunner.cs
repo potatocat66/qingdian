@@ -1,4 +1,4 @@
-using System.Drawing;
+﻿using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 
@@ -77,6 +77,9 @@ public sealed class MacroRunner : IScriptHost
     // ================= IScriptHost =================
 
     void IScriptHost.AttachEvaluator(Func<string, ScriptValue> evaluator) => _evaluate = evaluator;
+
+    private Action<string, ScriptValue>? _setVariable;
+    void IScriptHost.AttachVariables(Action<string, ScriptValue> setter) => _setVariable = setter;
 
     ScriptValue IScriptHost.GetVariable(string name)
     {
@@ -238,6 +241,7 @@ public sealed class MacroRunner : IScriptHost
         }
         while (DateTime.UtcNow < deadline);
 
+        _setVariable?.Invoke("found", ScriptValue.Bool(false));
         Status?.Invoke("找色失败：" + action.TargetColor);
         return action.NotFound switch
         {
@@ -263,6 +267,7 @@ public sealed class MacroRunner : IScriptHost
         Log.Write($"  找图 模板 {template.Width}x{template.Height} 搜索区域 {scope} 结果 {(match is null ? "未命中" : $"({match.Value.X},{match.Value.Y})")} 最佳匹配度 {score:P1}");
         if (match is null)
         {
+            _setVariable?.Invoke("found", ScriptValue.Bool(false));
             Status?.Invoke($"找图未匹配：{Path.GetFileName(action.ImagePath)}");
             return action.NotFound switch
             {
@@ -623,5 +628,6 @@ internal static class ScreenCapture
         }
     }
 }
+
 
 

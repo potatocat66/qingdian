@@ -85,7 +85,7 @@ winget install Microsoft.WindowsAppRuntime.1.8
 - **轻量版**：先按下方「系统要求」安装 .NET 10 Desktop Runtime 与 Windows App Runtime 1.8
 - **免安装版**：自带 .NET 与 WinUI 运行时，解压后双击 `WinUIClicker.exe` 即可，适合不想装运行库或换机临时使用
 
-> 仓库内也放了一份轻量版：[`release/QingDian-win-x64-v1.2.1.zip`](release/QingDian-win-x64-v1.2.1.zip)。
+> 仓库内也放了一份轻量版：[`release/QingDian-win-x64-v1.3.0.zip`](release/QingDian-win-x64-v1.3.0.zip)。
 
 ## 项目结构
 
@@ -146,6 +146,24 @@ dotnet run --project tests/Harness/Harness.csproj -c Release
 覆盖脚本解析、功能隔离、安全解包共 24 项断言（无需 GUI 环境）。
 
 
+
+## 与同类工具对比
+
+| 能力 | 轻点 | OP / GS Auto Clicker | 智点精灵 | AutoHotkey |
+|---|---|---|---|---|
+| 开源免费 | ✅ MIT | ✅（部分免费） | ❌ 付费版 | ✅ GPL |
+| 下载体积 | ✅ 10.4 MB | ✅ < 5 MB | ❌ 248 MB | ✅ ~5 MB |
+| 现代图形界面 | ✅ WinUI 3 | ⚠️ 老旧 Win32 | ✅ | ❌ 以脚本为主 |
+| 连点 / 热键 / 托盘 | ✅ | ✅ | ✅ | ✅ |
+| 宏与录制回放 | ✅ | ⚠️ 部分 | ✅ | ✅ |
+| 脚本变量 / 条件 / 循环 | ✅ | ❌ | ❌ 固定动作 | ✅ 完整语言 |
+| 找图 / 找色可参与条件判断 | ✅ | ❌ | ⚠️ 仅动作级 | 需插件 |
+| 配置导出 / 导入 | ✅ | ❌ | ⚠️ | 手动 |
+| 多语言界面 | ✅ 中/英，切换即时生效 | ❌ | ❌ | ❌ |
+| 功能级故障隔离 | ✅ | ❌ | ❌ | ⚠️ 部分 |
+| 首次启动引导 / 内置帮助 | ✅ | ❌ | ❌ | ❌ |
+
+**定位**：介于「简单连点器」和「AutoHotkey」之间——开箱即用的图形界面，同时具备可编程的脚本能力。
 ## 脚本语言
 
 宏的「脚本…」里支持一套迷你语言（关键字中英文均可，`#` 或 `//` 注释）：
@@ -174,7 +192,8 @@ end
 - **循环**：`while … end`、`for i = 1 to 10 [step 2] … end`、`loop 5 … end`
 - **跳转**：`break` / `continue`
 - **内置函数**：`random randomf abs min max round floor ceil sqrt pow len upper lower contains str num`
-- **内置变量**：`mouse_x mouse_y screen_w screen_h now tick count`
+- **内置变量**：`mouse_x mouse_y screen_w screen_h now tick count found found_x found_y`
+- **找图找色**：`findcolor #12AB34 10 2000`、`findimage "Data/shots/a.png" 0.9`，结果写入 `found/found_x/found_y` 供 `if` 判断
 - **命令参数可写表达式**：`click (x + 10) (y * 2) left`、`wait 0.5 + 0.2`
 - **安全限制**：单脚本 ≤ 20 万字符、≤ 2 万个动作；死循环会被步数/次数上限自动停止
 ## 兼容性
@@ -202,6 +221,8 @@ end
 ## 许可证
 
 [MIT](LICENSE)
+
+
 
 
 

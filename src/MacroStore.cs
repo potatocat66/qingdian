@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 
 namespace WinuiClicker;
 
@@ -123,8 +123,8 @@ public sealed class MacroAction
         MacroActionKind.Wait => $"等待 {WaitSeconds:0.##} 秒",
         MacroActionKind.KeyPress => $"按键 0x{VirtualKey:X2}",
         MacroActionKind.MouseScroll => $"滚轮 {Direction} ×{Notches}",
-        MacroActionKind.FindColor => $"找色 {TargetColor} ±{Tolerance} → {Operation}",
-        MacroActionKind.FindImage => $"找图 {System.IO.Path.GetFileName(ImagePath)} → {Operation}",
+        MacroActionKind.FindColor => string.Equals(Operation, "None", StringComparison.OrdinalIgnoreCase) ? $"找色探测 {TargetColor} ±{Tolerance}" : $"找色 {TargetColor} ±{Tolerance} → {Operation}",
+        MacroActionKind.FindImage => string.Equals(Operation, "None", StringComparison.OrdinalIgnoreCase) ? $"找图探测 {System.IO.Path.GetFileName(ImagePath)}" : $"找图 {System.IO.Path.GetFileName(ImagePath)} → {Operation}",
         MacroActionKind.ExecuteMacro => $"执行宏 {TargetMacroName} ({TransferMode})",
         MacroActionKind.SetVariable => $"设置 {VarName} = {Expression}",
         MacroActionKind.If => $"如果 {Expression}",
@@ -430,5 +430,6 @@ public static class MacroStore
         return 0;
     }
 }
+
 
 

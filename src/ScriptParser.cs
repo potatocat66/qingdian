@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 
 namespace WinuiClicker;
@@ -400,6 +400,59 @@ public static class ScriptParser
                         break;
                     }
 
+                case "findcolor":
+                case "找色":
+                    {
+                        var args = SplitArgs(rest);
+                        if (args.Count < 1 || !IsHexColor(Unquote(args[0])))
+                        {
+                            errors.Add($"第 {line.Number} 行：findcolor 需要颜色，如 #FF0000");
+                            index++;
+                            break;
+                        }
+                        var action = new MacroAction
+                        {
+                            Kind = MacroActionKind.FindColor,
+                            TargetColor = Unquote(args[0]),
+                            Tolerance = 5,
+                            TimeoutMs = 1000,
+                            Operation = "None",
+                            NotFound = NotFoundBehavior.SkipStep,
+                        };
+                        if (args.Count > 1 && int.TryParse(args[1], out var tolerance)) action.Tolerance = Math.Clamp(tolerance, 0, 255);
+                        if (args.Count > 2 && int.TryParse(args[2], out var timeout)) action.TimeoutMs = Math.Clamp(timeout, 50, 60000);
+                        output.Add(action);
+                        index++;
+                        break;
+                    }
+
+                case "findimage":
+                case "找图":
+                    {
+                        var args = SplitArgs(rest);
+                        if (args.Count < 1)
+                        {
+                            errors.Add($"第 {line.Number} 行：findimage 需要图片路径");
+                            index++;
+                            break;
+                        }
+                        var action = new MacroAction
+                        {
+                            Kind = MacroActionKind.FindImage,
+                            ImagePath = Unquote(args[0]),
+                            MatchThreshold = 0.8,
+                            Operation = "None",
+                            NotFound = NotFoundBehavior.SkipStep,
+                        };
+                        if (args.Count > 1 && double.TryParse(args[1], System.Globalization.NumberStyles.Float,
+                                System.Globalization.CultureInfo.InvariantCulture, out var threshold))
+                        {
+                            action.MatchThreshold = Math.Clamp(threshold, 0.1, 1.0);
+                        }
+                        output.Add(action);
+                        index++;
+                        break;
+                    }
                 default:
                     errors.Add($"第 {line.Number} 行：未知命令「{head}」");
                     index++;
@@ -552,6 +605,12 @@ public static class ScriptParser
 
     private static bool IsValidName(string name)
         => !string.IsNullOrWhiteSpace(name) && name.All(c => char.IsLetterOrDigit(c) || c == '_' || c > 127);
+
+    private static bool IsHexColor(string text)
+        => text.Length == 7 && text[0] == '#' && text.Skip(1).All(c => Uri.IsHexDigit(c));
+
+    private static string Unquote(string text)
+        => text.Length >= 2 && (text[0] == '"' || text[0] == '\'') && text[^1] == text[0] ? text[1..^1] : text;
 
     private static bool IsButtonWord(string token)
         => ParseButton(token) is not null;
@@ -835,6 +894,14 @@ public static class ScriptParser
                     builder.AppendLine(pad + "end");
                     break;
 
+                case MacroActionKind.FindColor:
+                    builder.AppendLine(pad + $"findcolor {action.TargetColor} {action.Tolerance} {action.TimeoutMs}");
+                    break;
+
+                case MacroActionKind.FindImage:
+                    builder.AppendLine(pad + $"findimage \"{action.ImagePath}\" {action.MatchThreshold:0.##}");
+                    break;
+
                 default:
                     builder.AppendLine(pad + $"# 无法用脚本表达的动作：{action.Kind}（保留原动作，请用列表编辑）");
                     break;
@@ -860,3 +927,4 @@ public static class ScriptParser
         return string.Join("+", parts);
     }
 }
+

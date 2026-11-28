@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 
 namespace WinuiClicker;
@@ -389,6 +389,9 @@ public interface IScriptHost
 {
     /// <summary>运行时注入表达式求值器，供宿主计算 click/wait 等参数。</summary>
     void AttachEvaluator(Func<string, ScriptValue> evaluator);
+
+    /// <summary>运行时注入变量写入器，宿主可把找图/找色结果写回脚本变量。</summary>
+    void AttachVariables(Action<string, ScriptValue> setter);
     ScriptValue GetVariable(string name);
     ScriptValue CallFunction(string name, IReadOnlyList<ScriptValue> args);
     ScriptHostResult ExecuteLeaf(MacroAction action, CancellationToken token);
@@ -556,6 +559,7 @@ public sealed class ScriptRuntime
         var count = _actions.Count;
 
         _host.AttachEvaluator(Eval);
+        _host.AttachVariables((name, value) => _variables[name] = value);
 
         try
         {
@@ -855,9 +859,11 @@ public sealed class ScriptRuntime
     private sealed class NullHost : IScriptHost
     {
         public void AttachEvaluator(Func<string, ScriptValue> evaluator) { }
+        public void AttachVariables(Action<string, ScriptValue> setter) { }
         public ScriptValue GetVariable(string name) => ScriptValue.Number(0);
         public ScriptValue CallFunction(string name, IReadOnlyList<ScriptValue> args) => BuiltinFunction(name, args);
         public ScriptHostResult ExecuteLeaf(MacroAction action, CancellationToken token) => ScriptHostResult.Continue;
         public void Report(string message) { }
     }
 }
+
