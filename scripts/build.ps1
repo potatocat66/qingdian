@@ -33,10 +33,10 @@ $size = (Get-ChildItem $out -Recurse -File | Measure-Object Length -Sum).Sum / 1
 Write-Host ("==> Done: {0} ({1:N2} MB)" -f $out, $size) -ForegroundColor Green
 
 if ($Zip) {
-    $zip = Join-Path $dist 'QingDian-win-x64.zip'
-    if (Test-Path $zip) {
-        Remove-Item $zip -Force
+    $zipFile = Join-Path $dist 'QingDian-win-x64.zip'
+    if (Test-Path $zipFile) {
+        Remove-Item $zipFile -Force
     }
-    Compress-Archive -Path (Join-Path $out '*') -DestinationPath $zip -Force
-    Write-Host "==> Packed: $zip" -ForegroundColor Green
+    Compress-Archive -Path (Join-Path $out '*') -DestinationPath $zipFile -Force
+    Write-Host "==> Packed: $zipFile" -ForegroundColor Green
 }
