@@ -661,7 +661,7 @@
                                         <FontIcon Glyph="&#xE774;" FontSize="16" Margin="0,2,14,2" />
                                         <StackPanel Grid.Column="1" Spacing="2">
                                             <TextBlock Text="界面语言" Style="{StaticResource RowTitleStyle}" />
-                                            <TextBlock Text="切换后重启程序生效" Style="{StaticResource RowDescStyle}" />
+                                            <TextBlock Text="切换后立即生效，保存后记住" Style="{StaticResource RowDescStyle}" />
                                         </StackPanel>
                                         <ComboBox Grid.Column="2" x:Name="LanguageBox" Width="150" VerticalAlignment="Center"
                                                   FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14"
@@ -896,6 +896,7 @@
         </TabView>
     </Grid>
 </Window>
+
 
 
 

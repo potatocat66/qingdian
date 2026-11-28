@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Nodes;
+using System.Text.Json.Nodes;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -2479,7 +2479,7 @@ public sealed partial class MainWindow : Window
         SettingsMessage.Text = Localization.T("已保存并生效");
     }
 
-    /// <summary>语言切换：保存后重启生效（设置页遵循「保存设置」模型）。</summary>
+    /// <summary>语言切换：立即应用到界面，保存设置后记住。</summary>
     private void OnLanguageChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!_settingsReady || LanguageBox.SelectedIndex < 0) return;
@@ -2488,9 +2488,42 @@ public sealed partial class MainWindow : Window
         if (string.Equals(_settings.Language, language, StringComparison.OrdinalIgnoreCase)) return;
 
         _settings.Language = language;
+        Localization.SetLanguage(language);
+        Title = Localization.T("轻点");
+        Localization.Apply(Content as FrameworkElement);
+
+        // 动态文案（概览/提示/状态）按新语言重建
+        UpdateSummary();
+        UpdateIntervalHint();
+        UpdateClickLimitHint();
+        RefreshHeaderChips();
+        RefreshActionButtons();
+        RefreshTrayState();
         MarkDirty();
-        SettingsMessage.Text = Localization.T("语言已修改，保存并重启后生效");
+        SettingsMessage.Text = Localization.T("界面语言已切换，保存后记住");
     }
+
+    /// <summary>页头热键胶囊按当前语言重建。</summary>
+    private void RefreshHeaderChips()
+    {
+        ChipClick.Text = $"{HotkeyCatalog.NameOf(_settings.ClickHotkey)}  {Localization.T("连点")}";
+        ChipMacro.Text = $"{HotkeyCatalog.NameOf(_settings.MacroHotkey)}  {Localization.T("宏")}";
+        ChipStop.Text = $"{HotkeyCatalog.NameOf(_settings.EmergencyHotkey)}  {Localization.T("紧急停止")}";
+    }
+
+    /// <summary>开始/停止按钮文字按当前语言重建。</summary>
+    private void RefreshActionButtons()
+    {
+        var clickKey = HotkeyCatalog.NameOf(_settings.ClickHotkey);
+        var macroKey = HotkeyCatalog.NameOf(_settings.MacroHotkey);
+        ToggleButton.Content = _clickRunning
+            ? Localization.F("停止连点（{0}）", clickKey)
+            : Localization.F("开始连点（{0}）", clickKey);
+        MacroToggleButton.Content = _macroRunning
+            ? Localization.F("停止宏（{0}）", macroKey)
+            : Localization.F("开始宏（{0}）", macroKey);
+    }
+
     private void OnBehaviorOptionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_suppressToggle) return;
@@ -2634,6 +2667,9 @@ public sealed partial class MainWindow : Window
         IntervalHint.Text = Localization.F("≈ 每秒 {0} 次", Math.Round(1000d / value, 1));
     }
 }
+
+
+
 
 
 

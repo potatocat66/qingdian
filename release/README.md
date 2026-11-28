@@ -7,8 +7,8 @@
 | 轻量版 | `QingDian-win-x64-v1.1.0.zip` | 10.43 MB | 需要（装一次） |
 | 免安装版 | `QingDian-win-x64-selfcontained.zip`（Release） | 84.23 MB | 不需要 |
 
-- 轻量版 SHA256：`48f857d852a758358c3a5fa474a12de26bdb5e2147d60faefc6101310513c58a`
-- 免安装版 SHA256：`97e31de35ebae25a6f55f0d778a30686869b051c07ecbdd25ce7a56f42c82c92`
+- 轻量版 SHA256：`21f2e2d812ee27452f470b4b229820ac287f35531df4a61c64561859bd7f7214`
+- 免安装版 SHA256：`f4b00949457c04729b1f16bf2ae6fb5c432e847c255dc2595a6c5eb9c691cd95`
 
 ## 轻量版使用
 
@@ -34,4 +34,5 @@
 
 - 配置与宏保存在程序目录 `Data\` 下
 - 校验：`Get-FileHash .\QingDian-win-x64-v1.1.0.zip -Algorithm SHA256`
+
 

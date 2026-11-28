@@ -6,7 +6,11 @@ internal static class LocalizationStrings
 {
     public static readonly Dictionary<string, string> En = new(StringComparer.Ordinal)
     {
-        [" · 抖动 ±{0}ms/±{1}px"] = " · jitter ±{0} ms/±{1} px",
+        ["切换后立即生效，保存后记住"] = "Switches immediately; saved with settings.",
+        ["界面语言已切换，保存后记住"] = "Display language switched. Save settings to keep it.",
+        ["轻点"] = "QingDian",
+        ["程序已隐藏到托盘，双击托盘图标可恢复"] = "QingDian is hidden in the tray. Double-click the tray icon to restore it.",
+        ["当前："] = "Current: ",        [" · 抖动 ±{0}ms/±{1}px"] = " · jitter ±{0} ms/±{1} px",
         [" 步长 {0}"] = " step {0}",
         [" 副本"] = " copy",
         ["# 表达式可用变量与函数，例如 set x = random(10, 200)"] = "# Expressions can use variables and functions, e.g. set x = random(10, 200)",
@@ -424,4 +428,5 @@ internal static class LocalizationStrings
         ["左右交替"] = "Alternate left/right",
     };
 }
+
 
