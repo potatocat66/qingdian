@@ -9,10 +9,18 @@
 ## 使用
 
 1. 下载 zip 并解压到任意目录（例如 `D:\Apps\qingdian`）
-2. 确保已安装运行库：
-   - [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download)（x64）
-   - [Windows App Runtime 1.8](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads)
+2. 先安装运行库（只需一次）：
+
+   ```powershell
+   winget install Microsoft.DotNet.DesktopRuntime.10
+   winget install Microsoft.WindowsAppRuntime.1.8
+   ```
+
+   或手动下载 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)
+   与 [Windows App Runtime 1.8](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads)。
 3. 运行 `WinUIClicker.exe`
+
+> 缺少运行库时双击无反应或提示缺少 `Windows App Runtime`，装完无需重启。
 
 ## 说明
 

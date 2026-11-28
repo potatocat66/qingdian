@@ -48,9 +48,26 @@ All hotkeys are configurable in Settings. Prefer keys not used by your games.
 
 ## Requirements
 
-- Windows 10 1809 (build 17763) or newer, or Windows 11
+- Windows 10 1809 (build 17763) or newer / Windows 11 (x64)
 - [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download) (x64)
 - [Windows App Runtime 1.8](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads)
+
+### Install the runtimes (first run)
+
+One command each with winget:
+
+```powershell
+winget install Microsoft.DotNet.DesktopRuntime.10
+winget install Microsoft.WindowsAppRuntime.1.8
+```
+
+Or download manually:
+
+1. .NET 10 Desktop Runtime x64: https://dotnet.microsoft.com/download/dotnet/10.0
+2. Windows App Runtime 1.8 x64: https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads
+
+> Without them the app does nothing on launch, or reports a missing
+> `Windows App Runtime` / `.NET Desktop Runtime`. No reboot is needed after installing.
 
 ## Download
 

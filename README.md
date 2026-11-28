@@ -48,9 +48,26 @@
 
 ## 系统要求
 
-- Windows 10 1809（build 17763）及以上 / Windows 11
+- Windows 10 1809（build 17763）及以上 / Windows 11（x64）
 - [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download)（x64）
 - [Windows App Runtime 1.8](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads)
+
+### 安装运行库（首次使用）
+
+**方式一：winget 一条命令**（推荐，Windows 10 1809+ 自带）
+
+```powershell
+winget install Microsoft.DotNet.DesktopRuntime.10
+winget install Microsoft.WindowsAppRuntime.1.8
+```
+
+**方式二：手动下载**
+
+1. .NET 10 Desktop Runtime x64：https://dotnet.microsoft.com/download/dotnet/10.0
+2. Windows App Runtime 1.8 x64：https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads
+
+> 缺少运行库时的现象：双击没反应，或提示缺少 `Windows App Runtime` / `.NET Desktop Runtime`。
+> 安装完成后无需重启，重新双击程序即可。
 
 ## 下载
 
@@ -94,6 +111,17 @@ src\bin\Release\net10.0-windows10.0.19041.0\win-x64\
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Zip
 ```
+
+### 免安装（自包含）构建
+
+目标机器无法安装运行库时，可构建自包含版本：
+
+```powershell
+dotnet build src/WinuiClicker.csproj -c Release -r win-x64 `
+  -p:SelfContained=true -p:WindowsAppSDKSelfContained=true
+```
+
+产物约 **216 MB**（压缩后约 84 MB），解压即用，不需要安装 .NET 与 Windows App Runtime。
 
 > 注意：WinUI 3 项目**不要**用 `dotnet publish`（会缺 `.xbf` / `.pri` 导致启动崩溃），
 > 直接使用 `dotnet build` 的输出目录即可。
