@@ -54,8 +54,10 @@ All hotkeys are configurable in Settings. Prefer keys not used by your games.
 
 ## Download
 
-Grab `QingDian-win-x64.zip` from [Releases](https://github.com/potatocat66/qingdian/releases),
-extract it and run `WinUIClicker.exe`.
+- **Recommended**: grab `QingDian-win-x64.zip` from [Releases](https://github.com/potatocat66/qingdian/releases)
+- **Prebuilt in repo**: [`release/QingDian-win-x64-v1.0.0.zip`](release/QingDian-win-x64-v1.0.0.zip) (10.41 MB)
+
+Extract it and run `WinUIClicker.exe`. Install the .NET 10 Desktop Runtime and Windows App Runtime 1.8 first.
 
 ## Project layout
 

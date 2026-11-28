@@ -54,7 +54,10 @@
 
 ## 下载
 
-前往 [Releases](https://github.com/potatocat66/qingdian/releases) 下载 `QingDian-win-x64.zip`，解压后运行 `WinUIClicker.exe`。
+- **推荐**：前往 [Releases](https://github.com/potatocat66/qingdian/releases) 下载 `QingDian-win-x64.zip`
+- **仓库内**也放了预编译包：[`release/QingDian-win-x64-v1.0.0.zip`](release/QingDian-win-x64-v1.0.0.zip)（10.41 MB）
+
+解压后运行 `WinUIClicker.exe`；需要先安装 .NET 10 Desktop Runtime 与 Windows App Runtime 1.8。
 
 ## 项目结构
 
