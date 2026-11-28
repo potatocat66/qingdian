@@ -57,13 +57,33 @@ All hotkeys are configurable in Settings. Prefer keys not used by your games.
 Grab `QingDian-win-x64.zip` from [Releases](https://github.com/potatocat66/qingdian/releases),
 extract it and run `WinUIClicker.exe`.
 
+## Project layout
+
+```
+qingdian/
+├─ src/                  WinUI 3 application
+│  ├─ Assets/            app icon
+│  ├─ App.xaml(.cs)      entry point
+│  ├─ MainWindow.xaml(.cs)  main UI
+│  ├─ MacroRunner.cs     macro engine (click / image / color)
+│  ├─ Recorder.cs        global input recorder
+│  ├─ ScriptParser.cs    script DSL
+│  ├─ TrayIcon.cs        tray icon & menu
+│  └─ …                  hotkeys / input injection / guards / packaging
+├─ tests/Harness/        24 assertions (no GUI required)
+├─ scripts/build.ps1     build + pack helper
+├─ docs/screenshots/     screenshots
+├─ .github/              CI and issue/PR templates
+└─ README / CHANGELOG / CONTRIBUTING / LICENSE
+```
+
 ## Build
 
 ```powershell
-dotnet build WinuiClicker.csproj -c Release -r win-x64
+dotnet build src/WinuiClicker.csproj -c Release -r win-x64
 ```
 
-Output: `bin\Release\net10.0-windows10.0.19041.0\win-x64\`
+Output: `src\bin\Release\net10.0-windows10.0.19041.0\win-x64\`
 
 Or use the helper script:
 

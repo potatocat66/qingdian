@@ -15,14 +15,26 @@
 git clone https://github.com/potatocat66/qingdian.git
 cd qingdian
 
-dotnet restore WinuiClicker.csproj
-dotnet build   WinuiClicker.csproj -c Release -r win-x64
+dotnet restore src/WinuiClicker.csproj
+dotnet build   src/WinuiClicker.csproj -c Release -r win-x64
 dotnet run --project tests/Harness/Harness.csproj -c Release
 ```
 
 > WinUI 3 **不要用** `dotnet publish`（缺少 `.xbf`/`.pri` 会启动崩溃），用 `dotnet build` 的输出目录。
 
+## 目录结构
+
+```
+src/            主程序（界面、引擎、录制、托盘、脚本）
+tests/Harness/  单元测试（不依赖 GUI）
+scripts/        构建/打包脚本
+docs/screenshots/  展示图
+.github/        CI 与 Issue/PR 模板
+```
+
 ## 代码结构
+
+以下文件均在 `src/` 下：
 
 | 文件 | 职责 |
 |---|---|

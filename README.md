@@ -56,14 +56,34 @@
 
 前往 [Releases](https://github.com/potatocat66/qingdian/releases) 下载 `QingDian-win-x64.zip`，解压后运行 `WinUIClicker.exe`。
 
+## 项目结构
+
+```
+qingdian/
+├─ src/                  主程序（WinUI 3）
+│  ├─ Assets/            应用图标
+│  ├─ App.xaml(.cs)      应用入口
+│  ├─ MainWindow.xaml(.cs)  主界面与交互
+│  ├─ MacroRunner.cs     宏执行引擎（点击/找图/找色）
+│  ├─ Recorder.cs        全局输入录制
+│  ├─ ScriptParser.cs    脚本 DSL
+│  ├─ TrayIcon.cs        托盘图标
+│  └─ …                  热键 / 输入注入 / 隔离 / 解包
+├─ tests/Harness/        单元测试（24 项断言）
+├─ scripts/build.ps1     构建 + 打包脚本
+├─ docs/screenshots/     展示图
+├─ .github/              CI 与 Issue/PR 模板
+└─ README / CHANGELOG / CONTRIBUTING / LICENSE
+```
+
 ## 构建
 
 ```powershell
 # 还原 + 编译（框架依赖，推荐）
-dotnet build WinuiClicker.csproj -c Release -r win-x64
+dotnet build src/WinuiClicker.csproj -c Release -r win-x64
 
 # 产物
-bin\Release\net10.0-windows10.0.19041.0\win-x64\
+src\bin\Release\net10.0-windows10.0.19041.0\win-x64\
 ```
 
 或使用脚本一键构建并打包：

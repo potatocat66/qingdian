@@ -20,10 +20,10 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Restore
-        run: dotnet restore WinuiClicker.csproj
+        run: dotnet restore src/WinuiClicker.csproj
 
       - name: Build
-        run: dotnet build WinuiClicker.csproj -c Release -r win-x64 --no-restore
+        run: dotnet build src/WinuiClicker.csproj -c Release -r win-x64 --no-restore
 
       - name: Test
         run: dotnet run --project tests/Harness/Harness.csproj -c Release
@@ -32,5 +32,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: QingDian-win-x64
-          path: bin/Release/net10.0-windows10.0.19041.0/win-x64/
+          path: src/bin/Release/net10.0-windows10.0.19041.0/win-x64/
           if-no-files-found: error

@@ -10,8 +10,8 @@ if (-not (Get-Command $DotnetPath -ErrorAction SilentlyContinue)) {
 }
 
 $root = Split-Path -Parent $PSScriptRoot
-$project = Join-Path $root 'WinuiClicker.csproj'
-$bin = Join-Path $root 'bin\Release\net10.0-windows10.0.19041.0\win-x64'
+$project = Join-Path $root 'src\WinuiClicker.csproj'
+$bin = Join-Path $root 'src\bin\Release\net10.0-windows10.0.19041.0\win-x64'
 $dist = Join-Path $root 'dist'
 $out = Join-Path $dist 'app'
 
