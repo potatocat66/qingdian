@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 
 namespace WinuiClicker;
 
@@ -13,6 +13,19 @@ public enum MacroActionKind
     FindColor,
     FindImage,
     ExecuteMacro,
+
+    // === 脚本语言（v2）控制流与变量 ===
+    SetVariable,
+    If,
+    ElseIf,
+    Else,
+    EndBlock,
+    While,
+    Loop,
+    For,
+    Break,
+    Continue,
+    Log,
 }
 
 /// <summary>找不到目标时的处理方式。</summary>
@@ -76,6 +89,16 @@ public sealed class MacroAction
     public string TargetMacroName { get; set; } = string.Empty;
     public string TransferMode { get; set; } = "Call";
 
+    // 脚本语言 v2：变量 / 表达式 / 参数
+    /// <summary>条件或赋值表达式文本（if/elif/while/set/log）。</summary>
+    public string Expression { get; set; } = string.Empty;
+    /// <summary>变量名（set / for）。</summary>
+    public string VarName { get; set; } = string.Empty;
+    /// <summary>参数表达式（click 的 x/y、wait 秒数、loop 次数、for 起点）。</summary>
+    public string ParamA { get; set; } = string.Empty;
+    public string ParamB { get; set; } = string.Empty;
+    public string ParamC { get; set; } = string.Empty;
+
     public SearchScope Scope { get; set; } = new();
 
     /// <summary>原始 JSON（保存时用来保留未建模字段）。</summary>
@@ -103,6 +126,17 @@ public sealed class MacroAction
         MacroActionKind.FindColor => $"找色 {TargetColor} ±{Tolerance} → {Operation}",
         MacroActionKind.FindImage => $"找图 {System.IO.Path.GetFileName(ImagePath)} → {Operation}",
         MacroActionKind.ExecuteMacro => $"执行宏 {TargetMacroName} ({TransferMode})",
+        MacroActionKind.SetVariable => $"设置 {VarName} = {Expression}",
+        MacroActionKind.If => $"如果 {Expression}",
+        MacroActionKind.ElseIf => $"否则如果 {Expression}",
+        MacroActionKind.Else => "否则",
+        MacroActionKind.EndBlock => "结束",
+        MacroActionKind.While => $"当 {Expression}",
+        MacroActionKind.Loop => $"循环 {Expression} 次",
+        MacroActionKind.For => $"对于 {VarName} = {ParamA} 到 {ParamB}" + (string.IsNullOrWhiteSpace(ParamC) ? string.Empty : $" 步长 {ParamC}"),
+        MacroActionKind.Break => "跳出循环",
+        MacroActionKind.Continue => "继续下一次",
+        MacroActionKind.Log => $"日志 {Expression}",
         _ => "未知动作",
     };
 }
@@ -280,6 +314,17 @@ public static class MacroStore
             "FindColor" => MacroActionKind.FindColor,
             "FindImage" => MacroActionKind.FindImage,
             "ExecuteMacro" => MacroActionKind.ExecuteMacro,
+            "SetVariable" => MacroActionKind.SetVariable,
+            "If" => MacroActionKind.If,
+            "ElseIf" => MacroActionKind.ElseIf,
+            "Else" => MacroActionKind.Else,
+            "EndBlock" => MacroActionKind.EndBlock,
+            "While" => MacroActionKind.While,
+            "Loop" => MacroActionKind.Loop,
+            "For" => MacroActionKind.For,
+            "Break" => MacroActionKind.Break,
+            "Continue" => MacroActionKind.Continue,
+            "Log" => MacroActionKind.Log,
             _ => MacroActionKind.Unknown,
         };
         if (kind == MacroActionKind.Unknown) return null;
@@ -307,6 +352,11 @@ public static class MacroStore
             TargetMacroId = GetString(element, "TargetMacroId") ?? string.Empty,
             TargetMacroName = GetString(element, "TargetMacroName") ?? string.Empty,
             TransferMode = GetString(element, "Mode") ?? "Call",
+            Expression = GetString(element, "Expression") ?? string.Empty,
+            VarName = GetString(element, "VarName") ?? string.Empty,
+            ParamA = GetString(element, "ParamA") ?? string.Empty,
+            ParamB = GetString(element, "ParamB") ?? string.Empty,
+            ParamC = GetString(element, "ParamC") ?? string.Empty,
         };
 
         var timeout = GetInt(element, "TimeoutMs");

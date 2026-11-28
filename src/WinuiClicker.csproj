@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -19,6 +19,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>WinUIClicker</AssemblyName>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <Version>1.1.0</Version>
     <Product>轻点</Product>
     <AssemblyTitle>轻点</AssemblyTitle>
     <Description>轻点 · 轻量自动化（连点 / 宏 / 录制回放）</Description>
@@ -37,3 +38,4 @@
   </ItemGroup>
 
 </Project>
+

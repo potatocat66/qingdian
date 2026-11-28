@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 
 namespace WinuiClicker;
 
@@ -226,16 +226,16 @@ public sealed class TrayIcon : IDisposable
 
         try
         {
-            AppendMenu(menu, MF_STRING, (IntPtr)CmdShow, "显示主窗口");
+            AppendMenu(menu, MF_STRING, (IntPtr)CmdShow, Localization.T("显示主窗口"));
             AppendMenu(menu, MF_SEPARATOR, IntPtr.Zero, string.Empty);
             AppendMenu(menu, MF_STRING, (IntPtr)CmdToggleClick,
-                $"{(ClickRunning ? "停止连点" : "开始连点")}（{ClickHotkeyLabel}）");
+                Localization.T(ClickRunning ? "停止连点" : "开始连点") + (Localization.IsEnglish ? $" ({ClickHotkeyLabel})" : $"（{ClickHotkeyLabel}）"));
             AppendMenu(menu, MF_STRING, (IntPtr)CmdToggleMacro,
-                $"{(MacroRunning ? "停止宏" : "开始宏")}（{MacroHotkeyLabel}）");
+                Localization.T(MacroRunning ? "停止宏" : "开始宏") + (Localization.IsEnglish ? $" ({MacroHotkeyLabel})" : $"（{MacroHotkeyLabel}）"));
             AppendMenu(menu, MF_SEPARATOR, IntPtr.Zero, string.Empty);
-            AppendMenu(menu, MF_STRING | MF_GRAYED, IntPtr.Zero, "当前：" + StatusText);
+            AppendMenu(menu, MF_STRING | MF_GRAYED, IntPtr.Zero, Localization.T("当前：") + StatusText);
             AppendMenu(menu, MF_SEPARATOR, IntPtr.Zero, string.Empty);
-            AppendMenu(menu, MF_STRING, (IntPtr)CmdExit, "退出");
+            AppendMenu(menu, MF_STRING, (IntPtr)CmdExit, Localization.T("退出"));
 
             GetCursorPos(out var point);
             SetForegroundWindow(hwnd);   // 否则点空白处菜单不消失
@@ -297,3 +297,4 @@ public sealed class TrayIcon : IDisposable
         _icon = IntPtr.Zero;
     }
 }
+

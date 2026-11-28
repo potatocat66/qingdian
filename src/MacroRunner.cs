@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 
@@ -13,7 +13,7 @@ public enum MacroRunResult
 }
 
 /// <summary>逐动作执行宏（兼容常见连点器的宏格式）。</summary>
-public sealed class MacroRunner
+public sealed class MacroRunner : IScriptHost
 {
     private const int MaxCallDepth = 8;
 
@@ -21,6 +21,10 @@ public sealed class MacroRunner
     public event Action<long>? CounterChanged;
 
     private long _counter;
+    private IReadOnlyList<MacroInfo> _all = Array.Empty<MacroInfo>();
+    private int _depth;
+    private MacroInfo? _jumpTarget;
+    private Func<string, ScriptValue>? _evaluate;
 
     /// <summary>运行一个宏直到结束或被取消。</summary>
     public MacroRunResult Run(MacroInfo macro, IReadOnlyList<MacroInfo> all, CancellationToken token)
@@ -37,27 +41,29 @@ public sealed class MacroRunner
             return MacroRunResult.Failed;
         }
 
+        var actions = macro.Actions.OrderBy(a => a.Order).ToList();
         var rounds = 0;
+
         while (!token.IsCancellationRequested)
         {
-            var stoppedHere = false;
+            _all = all;
+            _depth = depth;
+            _jumpTarget = null;
 
-            foreach (var action in macro.Actions.OrderBy(a => a.Order))
+            var runtime = new ScriptRuntime(actions, this, token);
+            var outcome = runtime.Execute();
+            switch (outcome)
             {
-                if (token.IsCancellationRequested) return MacroRunResult.Stopped;
-
-                var result = Execute(action, all, token, depth, out var jumpTarget);
-                if (result == ActionResult.Stop) return MacroRunResult.Stopped;
-                if (result == ActionResult.SkipRound) { stoppedHere = true; break; }
-                if (result == ActionResult.Jump && jumpTarget is not null)
-                {
+                case ScriptOutcome.Stopped:
+                    return MacroRunResult.Stopped;
+                case ScriptOutcome.Failed:
+                    return MacroRunResult.Failed;
+                case ScriptOutcome.Jumped:
+                    if (_jumpTarget is null) return MacroRunResult.Failed;
                     jumped = true;
-                    var jumpResult = RunCore(jumpTarget, all, token, depth + 1, out _);
-                    return jumpResult;
-                }
+                    return RunCore(_jumpTarget, all, token, depth + 1, out _);
             }
 
-            if (stoppedHere) { /* EndRound：直接进入下一轮 */ }
             rounds++;
             if (!macro.LoopEnabled) break;
             if (macro.LoopCount > 0 && rounds >= macro.LoopCount) break;
@@ -68,58 +74,89 @@ public sealed class MacroRunner
         return token.IsCancellationRequested ? MacroRunResult.Stopped : MacroRunResult.Completed;
     }
 
-    private enum ActionResult
+    // ================= IScriptHost =================
+
+    void IScriptHost.AttachEvaluator(Func<string, ScriptValue> evaluator) => _evaluate = evaluator;
+
+    ScriptValue IScriptHost.GetVariable(string name)
     {
-        Continue,
-        SkipRound,
-        Stop,
-        Jump,
+        switch (name.ToLowerInvariant())
+        {
+            case "count": return ScriptValue.Number(_counter);
+            case "mouse_x": return ScriptValue.Number(Native.GetCursorPosition().X);
+            case "mouse_y": return ScriptValue.Number(Native.GetCursorPosition().Y);
+            case "screen_w": return ScriptValue.Number(Native.PrimaryScreenBounds().Width);
+            case "screen_h": return ScriptValue.Number(Native.PrimaryScreenBounds().Height);
+            case "now": return ScriptValue.Number(DateTimeOffset.Now.ToUnixTimeSeconds());
+            case "tick": return ScriptValue.Number(Environment.TickCount64);
+            default: throw new ScriptRuntimeException($"未定义的变量「{name}」");
+        }
     }
 
-    private ActionResult Execute(MacroAction action, IReadOnlyList<MacroInfo> all, CancellationToken token, int depth, out MacroInfo? jumpTarget)
+    ScriptValue IScriptHost.CallFunction(string name, IReadOnlyList<ScriptValue> args)
+        => ScriptRuntime.BuiltinFunction(name, args);
+
+    void IScriptHost.Report(string message)
     {
-        jumpTarget = null;
+        Status?.Invoke(message);
+        Log.Write("[脚本] " + message);
+    }
+
+    ScriptHostResult IScriptHost.ExecuteLeaf(MacroAction action, CancellationToken token)
+        => Execute(action, _all, token, _depth);
+
+    private double NumberArg(string expression, double fallback)
+        => string.IsNullOrWhiteSpace(expression) ? fallback : (_evaluate?.Invoke(expression).AsNumber() ?? fallback);
+
+    private ScriptHostResult Execute(MacroAction action, IReadOnlyList<MacroInfo> all, CancellationToken token, int depth)
+    {
         Log.Write($"  动作[{depth}] {action.Kind} {action.Describe()}");
         switch (action.Kind)
         {
             case MacroActionKind.MouseClick:
                 if (string.Equals(action.Operation, "MoveTo", StringComparison.OrdinalIgnoreCase))
                 {
-                    Native.MoveTo(action.X, action.Y);
-                    return ActionResult.Continue;
+                    Native.MoveTo((int)Math.Round(NumberArg(action.ParamA, action.X)),
+                                  (int)Math.Round(NumberArg(action.ParamB, action.Y)));
+                    return ScriptHostResult.Continue;
                 }
 
-                if (string.Equals(action.PositionMode, "Current", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(action.PositionMode, "Current", StringComparison.OrdinalIgnoreCase) &&
+                    string.IsNullOrWhiteSpace(action.ParamA))
                 {
                     Native.Click(action.ToMouseButton());
                 }
                 else
                 {
-                    Native.ClickAt(action.X, action.Y, action.ToMouseButton());
+                    Native.ClickAt(
+                        (int)Math.Round(NumberArg(action.ParamA, action.X)),
+                        (int)Math.Round(NumberArg(action.ParamB, action.Y)),
+                        action.ToMouseButton());
                 }
 
                 Count();
-                return ActionResult.Continue;
+                return ScriptHostResult.Continue;
 
             case MacroActionKind.Wait:
-                Sleep((int)Math.Round(action.WaitSeconds * 1000), token);
-                return ActionResult.Continue;
+                Sleep((int)Math.Round(NumberArg(action.ParamA, action.WaitSeconds) * 1000), token);
+                return ScriptHostResult.Continue;
 
             case MacroActionKind.KeyPress:
                 Native.PressKey(action.VirtualKey, action.Modifiers);
                 Count();
-                return ActionResult.Continue;
+                return ScriptHostResult.Continue;
 
             case MacroActionKind.MouseScroll:
-                Native.Scroll(action.Direction, action.Notches, action.X, action.Y);
+                Native.Scroll(action.Direction, (int)Math.Clamp(Math.Round(NumberArg(action.ParamC, action.Notches)), 1, 100),
+                              action.X, action.Y);
                 Count();
-                return ActionResult.Continue;
+                return ScriptHostResult.Continue;
 
             case MacroActionKind.FindColor:
-                return RunFindColor(action, token);
+                return Map(RunFindColor(action, token));
 
             case MacroActionKind.FindImage:
-                return RunFindImage(action);
+                return Map(RunFindImage(action));
 
             case MacroActionKind.ExecuteMacro:
                 {
@@ -128,22 +165,38 @@ public sealed class MacroRunner
                     if (target is null)
                     {
                         Status?.Invoke($"找不到目标宏：{action.TargetMacroName}");
-                        return ActionResult.Stop;
+                        return ScriptHostResult.Stop;
                     }
 
                     if (string.Equals(action.TransferMode, "Jump", StringComparison.OrdinalIgnoreCase))
                     {
-                        jumpTarget = target;
-                        return ActionResult.Jump;
+                        _jumpTarget = target;
+                        return ScriptHostResult.Jump;
                     }
 
                     RunCore(target, all, token, depth + 1, out _);
-                    return ActionResult.Continue;
+                    return ScriptHostResult.Continue;
                 }
 
             default:
-                return ActionResult.Continue;
+                return ScriptHostResult.Continue;
         }
+    }
+
+    private static ScriptHostResult Map(ActionResult result) => result switch
+    {
+        ActionResult.Stop => ScriptHostResult.Stop,
+        ActionResult.SkipRound => ScriptHostResult.SkipRound,
+        ActionResult.Jump => ScriptHostResult.Jump,
+        _ => ScriptHostResult.Continue,
+    };
+
+    private enum ActionResult
+    {
+        Continue,
+        SkipRound,
+        Stop,
+        Jump,
     }
 
     private ActionResult RunFindColor(MacroAction action, CancellationToken token)

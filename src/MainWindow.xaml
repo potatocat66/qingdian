@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Window
     x:Class="WinuiClicker.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -155,7 +155,7 @@
                                             <TextBlock Text="点击模式" Style="{StaticResource RowTitleStyle}" />
                                             <TextBlock Text="选择每次触发时怎么点，参数仅对当前模式生效" Style="{StaticResource RowDescStyle}" />
                                         </StackPanel>
-                                        <ComboBox x:Name="ClickModeBox" Grid.Column="2" Width="160" SelectionChanged="OnClickModeChanged">
+                                        <ComboBox x:Name="ClickModeBox" Grid.Column="2" Width="210" SelectionChanged="OnClickModeChanged">
                                             <ComboBoxItem Content="单点（连续）" />
                                             <ComboBoxItem Content="双击" />
                                             <ComboBoxItem Content="长按" />
@@ -649,6 +649,27 @@
                                             <Button Content="更改颜色…" Click="OnCustomColor" CornerRadius="4" Margin="6,0,0,0" />
                                         </StackPanel>
                                     </Grid>
+
+                                    <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                                    <Grid Padding="0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE774;" FontSize="16" Margin="0,2,14,2" />
+                                        <StackPanel Grid.Column="1" Spacing="2">
+                                            <TextBlock Text="界面语言" Style="{StaticResource RowTitleStyle}" />
+                                            <TextBlock Text="切换后重启程序生效" Style="{StaticResource RowDescStyle}" />
+                                        </StackPanel>
+                                        <ComboBox Grid.Column="2" x:Name="LanguageBox" Width="150" VerticalAlignment="Center"
+                                                  FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14"
+                                                  SelectionChanged="OnLanguageChanged">
+                                            <ComboBoxItem Content="简体中文" />
+                                            <ComboBoxItem Content="English" />
+                                        </ComboBox>
+                                    </Grid>
                                 </StackPanel>
                             </Border>
 
@@ -875,6 +896,7 @@
         </TabView>
     </Grid>
 </Window>
+
 
 
 

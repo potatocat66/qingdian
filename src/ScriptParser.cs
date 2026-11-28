@@ -4,22 +4,32 @@ using System.Text;
 namespace WinuiClicker;
 
 /// <summary>
-/// 简易脚本语言：把文字脚本编译成宏动作，或把动作导出成脚本。
+/// 轻点脚本语言 v2：把文字脚本编译成宏动作（带控制流标记），或把动作导出成脚本。
 ///
-/// 支持的命令（中英文均可）：
-///   # 注释
-///   wait 0.5            / 等待 0.5
-///   click 100 200 left  / 点击 100 200 左      （省略坐标 = 当前位置）
-///   move 100 200        / 移动 100 200
-///   key ctrl+shift+s    / 按键 ctrl+shift+s    （也支持 空格 / 回车 / 0x41）
-///   scroll up 3         / 滚轮 上 3
-///   loop 5 ... end      / 循环 5 ... 结束
+/// 命令（中英文均可）：
+///   # 注释 / // 注释
+///   wait 0.5                    等待 0.5
+///   click [x y] [left|right|middle]   点击 100 200 左
+///   move x y                    移动 100 200
+///   key ctrl+shift+s            按键 ctrl+shift+s
+///   scroll up|down [n]          滚轮 上 3
+///   log 表达式                   日志 "hello"
+///   set x = 表达式               设置 x = 1 + 2
+///   if / elif / else … end      如果 … 否则如果 … 否则 … 结束
+///   while … end                 当 x < 10 … 结束
+///   for i = 1 to 10 [step 2] … end   对于 i = 1 到 10 … 结束
+///   loop 5 … end                循环 5 … 结束
+///   break / continue            跳出 / 继续
+///
+/// 表达式：数字、字符串、变量、+ - * / %、比较、&amp;&amp; || !、括号、函数
+///   random(a,b) randomf(a,b) abs min max round floor ceil sqrt pow
+///   len upper lower contains str num
+///   内置变量：mouse_x mouse_y screen_w screen_h now tick count
 /// </summary>
 public static class ScriptParser
 {
-    private const int MaxActions = 5000;
-    private const int MaxLoopCount = 1000;
-    private const int MaxDepth = 3;
+    private const int MaxActions = 20000;
+    private const int MaxDepth = 16;
     private const int MaxScriptChars = 200_000;
 
     public sealed record Result(List<MacroAction> Actions, List<string> Errors)
@@ -29,12 +39,19 @@ public static class ScriptParser
 
     private sealed record Line(int Number, string Text);
 
+    private enum BlockEnd
+    {
+        Eof,
+        End,
+        Elif,
+        Else,
+    }
+
     public static Result Parse(string text)
     {
         var errors = new List<string>();
         var actions = new List<MacroAction>();
 
-        // 安全限制：脚本体积上限，避免粘贴超大文本卡死界面
         if (text is { Length: > MaxScriptChars })
         {
             errors.Add($"脚本过大（{text.Length} 字符，上限 {MaxScriptChars}）");
@@ -51,11 +68,20 @@ public static class ScriptParser
         }
 
         var index = 0;
-        _ = Compile(lines, ref index, 0, actions, errors);
+        var end = CompileBlock(lines, ref index, 0, 0, actions, errors);
+
+        if (end is BlockEnd.Elif or BlockEnd.Else)
+        {
+            errors.Add($"第 {lines[index].Number} 行：elif/else 没有对应的 if");
+        }
+        else if (end == BlockEnd.End)
+        {
+            errors.Add($"多余的 end（没有任何 if/while/loop/for 与之配对）");
+        }
 
         if (actions.Count > MaxActions)
         {
-            errors.Add($"动作数量 {actions.Count} 超过上限 {MaxActions}，请减少循环次数");
+            errors.Add($"动作数量 {actions.Count} 超过上限 {MaxActions}，请减少嵌套或循环");
         }
 
         for (var i = 0; i < actions.Count; i++) actions[i].Order = i;
@@ -71,93 +97,74 @@ public static class ScriptParser
         return cut >= 0 ? line[..cut] : line;
     }
 
-    /// <summary>编译一段脚本；返回是否以 end 正常闭合（顶层返回 true）。</summary>
-    private static bool Compile(List<Line> lines, ref int index, int depth, List<MacroAction> output, List<string> errors)
+    private static BlockEnd CompileBlock(List<Line> lines, ref int index, int depth, int loopDepth,
+        List<MacroAction> output, List<string> errors)
     {
         while (index < lines.Count)
         {
             var line = lines[index];
-            var tokens = line.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-            var head = tokens[0].ToLowerInvariant();
+            var (head, rest) = SplitHead(line.Text);
+            var keyword = head.ToLowerInvariant();
 
-            if (head is "end" or "结束")
+            if (keyword is "end" or "结束")
             {
-                if (depth == 0)
-                {
-                    errors.Add($"第 {line.Number} 行：多余的 end/结束");
-                    index++;
-                    continue;
-                }
-
-                index++;   // 吃掉配对的 end，交给上层
-                return true;
+                index++;
+                return BlockEnd.End;
             }
 
-            if (head is "loop" or "循环")
+            if (keyword is "elif" or "否则如果")
             {
-                if (!TryInt(tokens, 1, out var count) || count < 1 || count > MaxLoopCount)
-                {
-                    errors.Add($"第 {line.Number} 行：循环次数必须是 1~{MaxLoopCount}");
-                    index++;
-                    continue;
-                }
+                return BlockEnd.Elif;
+            }
 
-                if (depth >= MaxDepth)
-                {
-                    errors.Add($"第 {line.Number} 行：循环嵌套不能超过 {MaxDepth} 层");
-                    index++;
-                    continue;
-                }
+            if (keyword is "else" or "否则")
+            {
+                return BlockEnd.Else;
+            }
 
+            if (depth >= MaxDepth)
+            {
+                errors.Add($"第 {line.Number} 行：嵌套层级超过 {MaxDepth}");
                 index++;
-                var body = new List<MacroAction>();
-                var closed = Compile(lines, ref index, depth + 1, body, errors);
-
-                for (var i = 0; i < count && output.Count < MaxActions; i++)
-                {
-                    foreach (var action in body) output.Add(Clone(action));
-                }
-
-                if (!closed)
-                {
-                    errors.Add($"第 {line.Number} 行：循环缺少对应的 end/结束");
-                    return false;
-                }
-
                 continue;
             }
 
-            index++;
-
-            switch (head)
+            switch (keyword)
             {
                 case "wait":
                 case "等待":
                     {
-                        if (!TryDouble(tokens, 1, out var seconds) || seconds < 0 || seconds > 3600)
+                        var expr = rest.Trim();
+                        if (!RequireExpression(expr, line, errors)) { index++; break; }
+                        var action = new MacroAction
                         {
-                            errors.Add($"第 {line.Number} 行：wait 需要一个 0~3600 的秒数");
-                            break;
-                        }
-                        output.Add(new MacroAction { Kind = MacroActionKind.Wait, WaitSeconds = Math.Round(seconds, 3) });
+                            Kind = MacroActionKind.Wait,
+                            ParamA = expr,
+                            WaitSeconds = TryLiteralNumber(expr, out var seconds) ? seconds : 0,
+                        };
+                        output.Add(action);
+                        index++;
                         break;
                     }
 
                 case "click":
                 case "点击":
                     {
-                        var action = new MacroAction { Kind = MacroActionKind.MouseClick, Operation = "Click" };
-                        var args = tokens.Skip(1).ToList();
-                        if (args.Count >= 2 && int.TryParse(args[0], out var x) && int.TryParse(args[1], out var y))
+                        var args = SplitArgs(rest);
+                        var action = new MacroAction { Kind = MacroActionKind.MouseClick, Operation = "Click", PositionMode = "Current" };
+
+                        if (args.Count >= 2 && !IsButtonWord(args[0]) && !IsButtonWord(args[1]))
                         {
-                            action.X = x;
-                            action.Y = y;
+                            action.ParamA = args[0];
+                            action.ParamB = args[1];
                             action.PositionMode = "Absolute";
+                            if (TryLiteralNumber(args[0], out var px)) action.X = (int)Math.Round(px);
+                            if (TryLiteralNumber(args[1], out var py)) action.Y = (int)Math.Round(py);
                             args.RemoveRange(0, 2);
                         }
-                        else
+                        else if (args.Count == 2 && IsButtonWord(args[1]))
                         {
-                            action.PositionMode = "Current";
+                            args.RemoveAt(0);   // click left
                         }
 
                         if (args.Count > 0)
@@ -166,119 +173,455 @@ public static class ScriptParser
                             if (op is null)
                             {
                                 errors.Add($"第 {line.Number} 行：未知的鼠标键 {args[0]}");
+                                index++;
                                 break;
                             }
                             action.Operation = op;
                         }
 
                         output.Add(action);
+                        index++;
                         break;
                     }
 
                 case "move":
                 case "移动":
                     {
-                        if (!TryInt(tokens, 1, out var x) || !TryInt(tokens, 2, out var y))
+                        var args = SplitArgs(rest);
+                        if (args.Count < 2)
                         {
                             errors.Add($"第 {line.Number} 行：move 需要 x y 两个坐标");
+                            index++;
                             break;
                         }
-                        output.Add(new MacroAction
+
+                        var action = new MacroAction
                         {
                             Kind = MacroActionKind.MouseClick,
                             Operation = "MoveTo",
                             PositionMode = "Absolute",
-                            X = x,
-                            Y = y,
-                        });
+                            ParamA = args[0],
+                            ParamB = args[1],
+                        };
+                        if (TryLiteralNumber(args[0], out var mx)) action.X = (int)Math.Round(mx);
+                        if (TryLiteralNumber(args[1], out var my)) action.Y = (int)Math.Round(my);
+                        output.Add(action);
+                        index++;
                         break;
                     }
 
                 case "key":
                 case "按键":
                     {
-                        if (tokens.Length < 2 || !TryParseKeyCombo(tokens[1], out var vk, out var modifiers))
+                        if (string.IsNullOrWhiteSpace(rest) || !TryParseKeyCombo(rest.Trim(), out var vk, out var modifiers))
                         {
-                            errors.Add($"第 {line.Number} 行：无法识别的按键 {(tokens.Length > 1 ? tokens[1] : "(空)")}");
+                            errors.Add($"第 {line.Number} 行：无法识别的按键 {(string.IsNullOrWhiteSpace(rest) ? "(空)" : rest)}");
+                            index++;
                             break;
                         }
-                        output.Add(new MacroAction
-                        {
-                            Kind = MacroActionKind.KeyPress,
-                            VirtualKey = vk,
-                            Modifiers = modifiers,
-                        });
+                        output.Add(new MacroAction { Kind = MacroActionKind.KeyPress, VirtualKey = vk, Modifiers = modifiers });
+                        index++;
                         break;
                     }
 
                 case "scroll":
                 case "滚轮":
                     {
-                        var direction = tokens.Length > 1 ? tokens[1].ToLowerInvariant() : "down";
+                        var args = SplitArgs(rest);
+                        var direction = args.Count > 0 ? args[0].ToLowerInvariant() : "down";
                         var up = direction is "up" or "上" or "↑";
                         var down = direction is "down" or "下" or "↓";
                         if (!up && !down)
                         {
                             errors.Add($"第 {line.Number} 行：滚轮方向只能是 up/down（上/下）");
+                            index++;
                             break;
                         }
-                        var notches = 1;
-                        if (tokens.Length > 2 && (!int.TryParse(tokens[2], out notches) || notches < 1 || notches > 20))
-                        {
-                            errors.Add($"第 {line.Number} 行：滚轮次数必须是 1~20");
-                            break;
-                        }
-                        output.Add(new MacroAction
+
+                        var countExpr = args.Count > 1 ? args[1] : "1";
+                        if (!RequireExpression(countExpr, line, errors)) { index++; break; }
+
+                        var action = new MacroAction
                         {
                             Kind = MacroActionKind.MouseScroll,
                             Direction = up ? "Up" : "Down",
-                            Notches = notches,
-                        });
+                            Notches = 1,
+                            ParamC = countExpr,
+                        };
+                        if (TryLiteralNumber(countExpr, out var notches)) action.Notches = Math.Clamp((int)Math.Round(notches), 1, 100);
+                        output.Add(action);
+                        index++;
+                        break;
+                    }
+
+                case "log":
+                case "日志":
+                case "print":
+                    {
+                        var expr = rest.Trim();
+                        if (!RequireExpression(expr, line, errors)) { index++; break; }
+                        output.Add(new MacroAction { Kind = MacroActionKind.Log, Expression = expr });
+                        index++;
+                        break;
+                    }
+
+                case "set":
+                case "设置":
+                case "var":
+                case "变量":
+                    {
+                        var parsed = ParseAssignment(rest, line, errors);
+                        if (parsed is not null) output.Add(parsed);
+                        index++;
+                        break;
+                    }
+
+                case "if":
+                case "如果":
+                    {
+                        var expr = rest.Trim();
+                        if (!RequireExpression(expr, line, errors)) { index++; break; }
+                        output.Add(new MacroAction { Kind = MacroActionKind.If, Expression = expr });
+                        index++;
+
+                        var branch = CompileBlock(lines, ref index, depth + 1, loopDepth, output, errors);
+                        while (branch == BlockEnd.Elif)
+                        {
+                            var branchLine = lines[index];
+                            var (_, branchRest) = SplitHead(branchLine.Text);
+                            if (!RequireExpression(branchRest.Trim(), branchLine, errors)) { index++; break; }
+                            output.Add(new MacroAction { Kind = MacroActionKind.ElseIf, Expression = branchRest.Trim() });
+                            index++;
+                            branch = CompileBlock(lines, ref index, depth + 1, loopDepth, output, errors);
+                        }
+
+                        if (branch == BlockEnd.Else)
+                        {
+                            output.Add(new MacroAction { Kind = MacroActionKind.Else });
+                            index++;
+                            branch = CompileBlock(lines, ref index, depth + 1, loopDepth, output, errors);
+                        }
+
+                        if (branch != BlockEnd.End)
+                        {
+                            errors.Add($"第 {line.Number} 行：if 缺少对应的 end");
+                        }
+                        else
+                        {
+                            output.Add(new MacroAction { Kind = MacroActionKind.EndBlock });
+                        }
+                        break;
+                    }
+
+                case "while":
+                case "当":
+                    {
+                        var expr = rest.Trim();
+                        if (!RequireExpression(expr, line, errors)) { index++; break; }
+                        output.Add(new MacroAction { Kind = MacroActionKind.While, Expression = expr });
+                        index++;
+                        var branch = CompileBlock(lines, ref index, depth + 1, loopDepth + 1, output, errors);
+                        if (branch != BlockEnd.End)
+                        {
+                            errors.Add($"第 {line.Number} 行：while 缺少对应的 end");
+                            break;
+                        }
+                        output.Add(new MacroAction { Kind = MacroActionKind.EndBlock });
+                        break;
+                    }
+
+                case "loop":
+                case "循环":
+                    {
+                        var expr = rest.Trim();
+                        if (!RequireExpression(expr, line, errors)) { index++; break; }
+                        if (TryLiteralNumber(expr, out var literal) && (literal < 0 || literal > 10_000_000))
+                        {
+                            errors.Add($"第 {line.Number} 行：loop 次数必须在 0 ~ 10000000 之间");
+                            index++;
+                            break;
+                        }
+                        output.Add(new MacroAction { Kind = MacroActionKind.Loop, Expression = expr });
+                        index++;
+                        var branch = CompileBlock(lines, ref index, depth + 1, loopDepth + 1, output, errors);
+                        if (branch != BlockEnd.End)
+                        {
+                            errors.Add($"第 {line.Number} 行：loop 缺少对应的 end");
+                            break;
+                        }
+                        output.Add(new MacroAction { Kind = MacroActionKind.EndBlock });
+                        break;
+                    }
+
+                case "for":
+                case "对于":
+                    {
+                        var forAction = ParseFor(rest, line, errors);
+                        if (forAction is null) { index++; break; }
+                        output.Add(forAction);
+                        index++;
+                        var branch = CompileBlock(lines, ref index, depth + 1, loopDepth + 1, output, errors);
+                        if (branch != BlockEnd.End)
+                        {
+                            errors.Add($"第 {line.Number} 行：for 缺少对应的 end");
+                            break;
+                        }
+                        output.Add(new MacroAction { Kind = MacroActionKind.EndBlock });
+                        break;
+                    }
+
+                case "break":
+                case "跳出":
+                    {
+                        if (loopDepth == 0)
+                        {
+                            errors.Add($"第 {line.Number} 行：break 只能用在循环里");
+                        }
+                        else
+                        {
+                            output.Add(new MacroAction { Kind = MacroActionKind.Break });
+                        }
+                        index++;
+                        break;
+                    }
+
+                case "continue":
+                case "继续":
+                    {
+                        if (loopDepth == 0)
+                        {
+                            errors.Add($"第 {line.Number} 行：continue 只能用在循环里");
+                        }
+                        else
+                        {
+                            output.Add(new MacroAction { Kind = MacroActionKind.Continue });
+                        }
+                        index++;
                         break;
                     }
 
                 default:
-                    errors.Add($"第 {line.Number} 行：未知命令「{tokens[0]}」");
+                    errors.Add($"第 {line.Number} 行：未知命令「{head}」");
+                    index++;
                     break;
             }
         }
 
-        // 顶层走到结尾是正常的；嵌套层没遇到 end 返回 false，交给上层报错
-        return depth == 0;
+        return BlockEnd.Eof;
     }
 
-    private static MacroAction Clone(MacroAction source) => new()
+    private static MacroAction? ParseAssignment(string rest, Line line, List<string> errors)
     {
-        Kind = source.Kind,
-        Note = source.Note,
-        X = source.X,
-        Y = source.Y,
-        Operation = source.Operation,
-        PositionMode = source.PositionMode,
-        WaitSeconds = source.WaitSeconds,
-        VirtualKey = source.VirtualKey,
-        Modifiers = source.Modifiers,
-        Direction = source.Direction,
-        Notches = source.Notches,
-        TargetColor = source.TargetColor,
-        Tolerance = source.Tolerance,
-        TimeoutMs = source.TimeoutMs,
-        ImagePath = source.ImagePath,
-        MatchThreshold = source.MatchThreshold,
-        OffsetX = source.OffsetX,
-        OffsetY = source.OffsetY,
-        TargetMacroId = source.TargetMacroId,
-        TargetMacroName = source.TargetMacroName,
-        TransferMode = source.TransferMode,
-        NotFound = source.NotFound,
-        Scope = new SearchScope
+        var operators = new[] { "+=", "-=", "*=", "/=", "%=" };
+        foreach (var op in operators)
         {
-            X = source.Scope.X,
-            Y = source.Scope.Y,
-            Width = source.Scope.Width,
-            Height = source.Scope.Height,
-        },
-    };
+            var at = rest.IndexOf(op, StringComparison.Ordinal);
+            if (at <= 0) continue;
+
+            var name = rest[..at].Trim();
+            var rhs = rest[(at + op.Length)..].Trim();
+            if (!IsValidName(name))
+            {
+                errors.Add($"第 {line.Number} 行：变量名无效「{name}」");
+                return null;
+            }
+            if (!RequireExpression(rhs, line, errors)) return null;
+
+            // x += e 等价于 x = x + (e)
+            var expression = $"{name} {op[0]} ({rhs})";
+            return new MacroAction { Kind = MacroActionKind.SetVariable, VarName = name, Expression = expression };
+        }
+
+        var equals = rest.IndexOf('=');
+        if (equals <= 0)
+        {
+            errors.Add($"第 {line.Number} 行：set 需要「变量名 = 表达式」");
+            return null;
+        }
+
+        var variable = rest[..equals].Trim();
+        var value = rest[(equals + 1)..].Trim();
+        if (!IsValidName(variable))
+        {
+            errors.Add($"第 {line.Number} 行：变量名无效「{variable}」");
+            return null;
+        }
+        if (!RequireExpression(value, line, errors)) return null;
+
+        return new MacroAction { Kind = MacroActionKind.SetVariable, VarName = variable, Expression = value };
+    }
+
+    private static MacroAction? ParseFor(string rest, Line line, List<string> errors)
+    {
+        // for i = 1 to 10 [step 2]
+        var equals = rest.IndexOf('=');
+        if (equals <= 0)
+        {
+            errors.Add($"第 {line.Number} 行：for 需要「变量 = 起点 to 终点」");
+            return null;
+        }
+
+        var name = rest[..equals].Trim();
+        if (!IsValidName(name))
+        {
+            errors.Add($"第 {line.Number} 行：for 变量名无效「{name}」");
+            return null;
+        }
+
+        var body = rest[(equals + 1)..].Trim();
+        var toIndex = IndexOfWord(body, "to");
+        var downIndex = IndexOfWord(body, "downto");
+        var isDown = false;
+        var split = toIndex;
+
+        if (split < 0)
+        {
+            split = downIndex;
+            isDown = true;
+        }
+        else if (downIndex >= 0 && downIndex < split)
+        {
+            split = downIndex;
+            isDown = true;
+        }
+
+        if (split < 0)
+        {
+            errors.Add($"第 {line.Number} 行：for 缺少 to/downto");
+            return null;
+        }
+
+        var separatorLength = isDown ? "downto".Length : "to".Length;
+        var start = body[..split].Trim();
+        var tail = body[(split + separatorLength)..].Trim();
+
+        var stepExpr = isDown ? "-1" : "1";
+        var stepIndex = IndexOfWord(tail, "step");
+        if (stepIndex >= 0)
+        {
+            var explicitStep = tail[(stepIndex + "step".Length)..].Trim();
+            tail = tail[..stepIndex].Trim();
+            stepExpr = isDown ? $"(0 - ({explicitStep}))" : explicitStep;
+            if (!RequireExpression(stepExpr, line, errors)) return null;
+        }
+
+        if (!RequireExpression(start, line, errors)) return null;
+        if (!RequireExpression(tail, line, errors)) return null;
+
+        return new MacroAction
+        {
+            Kind = MacroActionKind.For,
+            VarName = name,
+            ParamA = start,
+            ParamB = tail,
+            ParamC = stepExpr,
+        };
+    }
+
+    private static int IndexOfWord(string text, string word)
+    {
+        var index = 0;
+        while (index < text.Length)
+        {
+            var found = text.IndexOf(word, index, StringComparison.OrdinalIgnoreCase);
+            if (found < 0) return -1;
+            var beforeOk = found == 0 || char.IsWhiteSpace(text[found - 1]);
+            var after = found + word.Length;
+            var afterOk = after >= text.Length || char.IsWhiteSpace(text[after]) || text[after] is '(';
+            if (beforeOk && afterOk) return found;
+            index = found + 1;
+        }
+        return -1;
+    }
+
+    private static bool RequireExpression(string expression, Line line, List<string> errors)
+    {
+        if (string.IsNullOrWhiteSpace(expression))
+        {
+            errors.Add($"第 {line.Number} 行：缺少表达式");
+            return false;
+        }
+
+        if (!ScriptExpression.TryParse(expression, out _, out var error))
+        {
+            errors.Add($"第 {line.Number} 行：表达式错误（{error}）");
+            return false;
+        }
+        return true;
+    }
+
+    private static bool IsValidName(string name)
+        => !string.IsNullOrWhiteSpace(name) && name.All(c => char.IsLetterOrDigit(c) || c == '_' || c > 127);
+
+    private static bool IsButtonWord(string token)
+        => ParseButton(token) is not null;
+
+    private static (string Head, string RestText) SplitHead(string line)
+    {
+        var index = 0;
+        while (index < line.Length && !char.IsWhiteSpace(line[index])) index++;
+        var head = line[..index];
+        var rest = index < line.Length ? line[(index + 1)..].Trim() : string.Empty;
+        return (head, rest);
+    }
+
+    /// <summary>按空格切分参数，但保留括号内空白和引号字符串。</summary>
+    internal static List<string> SplitArgs(string text)
+    {
+        var result = new List<string>();
+        var builder = new StringBuilder();
+        var depth = 0;
+        var inQuote = '\0';
+
+        foreach (var ch in text)
+        {
+            if (inQuote != '\0')
+            {
+                builder.Append(ch);
+                if (ch == inQuote) inQuote = '\0';
+                continue;
+            }
+
+            switch (ch)
+            {
+                case '"':
+                case '\'':
+                    inQuote = ch;
+                    builder.Append(ch);
+                    break;
+                case '(':
+                    depth++;
+                    builder.Append(ch);
+                    break;
+                case ')':
+                    depth = Math.Max(0, depth - 1);
+                    builder.Append(ch);
+                    break;
+                case ' ' or '\t':
+                    if (depth == 0)
+                    {
+                        if (builder.Length > 0) { result.Add(builder.ToString()); builder.Clear(); }
+                    }
+                    else
+                    {
+                        builder.Append(ch);
+                    }
+                    break;
+                default:
+                    builder.Append(ch);
+                    break;
+            }
+        }
+
+        if (builder.Length > 0) result.Add(builder.ToString());
+        return result;
+    }
+
+    private static bool TryLiteralNumber(string text, out double value)
+    {
+        value = 0;
+        return double.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+    }
 
     private static string? ParseButton(string token) => token.ToLowerInvariant() switch
     {
@@ -287,19 +630,6 @@ public static class ScriptParser
         "middle" or "m" or "中" => "MiddleClick",
         _ => null,
     };
-
-    private static bool TryInt(string[] tokens, int index, out int value)
-    {
-        value = 0;
-        return tokens.Length > index && int.TryParse(tokens[index], NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
-    }
-
-    private static bool TryDouble(string[] tokens, int index, out double value)
-    {
-        value = 0;
-        return tokens.Length > index &&
-               double.TryParse(tokens[index], NumberStyles.Float, CultureInfo.InvariantCulture, out value);
-    }
 
     private static readonly Dictionary<string, uint> NamedKeys = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -386,26 +716,38 @@ public static class ScriptParser
         return false;
     }
 
-    /// <summary>把动作列表导出成脚本文本（不支持的动作以注释保留说明）。</summary>
+    /// <summary>把动作列表导出成脚本文本（无法表达的动作以注释保留）。</summary>
     public static string Export(IEnumerable<MacroAction> actions)
     {
         var builder = new StringBuilder();
-        builder.AppendLine("# 每行一条命令，支持：wait / click / move / key / scroll / loop … end");
+        builder.AppendLine("# 轻点脚本 v2 · 支持：wait click move key scroll log set if/elif/else end while for loop break continue");
+        builder.AppendLine("# 表达式可用变量与函数，例如 set x = random(10, 200)");
         builder.AppendLine("# 省略 click 的坐标表示在当前位置点击");
 
+        var indent = 0;
         foreach (var action in actions)
         {
             switch (action.Kind)
             {
+                case MacroActionKind.EndBlock:
+                case MacroActionKind.ElseIf:
+                case MacroActionKind.Else:
+                    indent = Math.Max(0, indent - 1);
+                    break;
+            }
+
+            var pad = new string(' ', indent * 2);
+            switch (action.Kind)
+            {
                 case MacroActionKind.Wait:
-                    builder.AppendLine($"wait {action.WaitSeconds:0.###}");
+                    builder.AppendLine(pad + $"wait {Param(action, action.ParamA, ScriptValue.FormatNumber(action.WaitSeconds))}");
                     break;
 
                 case MacroActionKind.MouseClick:
                     {
                         if (string.Equals(action.Operation, "MoveTo", StringComparison.OrdinalIgnoreCase))
                         {
-                            builder.AppendLine($"move {action.X} {action.Y}");
+                            builder.AppendLine(pad + $"move {Param(action, action.ParamA, action.X.ToString(CultureInfo.InvariantCulture))} {Param(action, action.ParamB, action.Y.ToString(CultureInfo.InvariantCulture))}");
                             break;
                         }
 
@@ -415,28 +757,95 @@ public static class ScriptParser
                             "MiddleClick" => "middle",
                             _ => "left",
                         };
-                        builder.AppendLine(string.Equals(action.PositionMode, "Current", StringComparison.OrdinalIgnoreCase)
-                            ? $"click {button}"
-                            : $"click {action.X} {action.Y} {button}");
+
+                        if (string.Equals(action.PositionMode, "Current", StringComparison.OrdinalIgnoreCase) &&
+                            string.IsNullOrEmpty(action.ParamA))
+                        {
+                            builder.AppendLine(pad + $"click {button}");
+                        }
+                        else
+                        {
+                            builder.AppendLine(pad + $"click {Param(action, action.ParamA, action.X.ToString(CultureInfo.InvariantCulture))} {Param(action, action.ParamB, action.Y.ToString(CultureInfo.InvariantCulture))} {button}");
+                        }
                         break;
                     }
 
                 case MacroActionKind.KeyPress:
-                    builder.AppendLine($"key {Combo(action.Modifiers, action.VirtualKey)}");
+                    builder.AppendLine(pad + $"key {Combo(action.Modifiers, action.VirtualKey)}");
                     break;
 
                 case MacroActionKind.MouseScroll:
-                    builder.AppendLine($"scroll {(string.Equals(action.Direction, "Up", StringComparison.OrdinalIgnoreCase) ? "up" : "down")} {Math.Max(1, action.Notches)}");
+                    {
+                        var direction = string.Equals(action.Direction, "Up", StringComparison.OrdinalIgnoreCase) ? "up" : "down";
+                        var countText = string.IsNullOrWhiteSpace(action.ParamC) ? action.Notches.ToString(CultureInfo.InvariantCulture) : action.ParamC;
+                        builder.AppendLine(pad + $"scroll {direction} {countText}");
+                        break;
+                    }
+
+                case MacroActionKind.SetVariable:
+                    builder.AppendLine(pad + $"set {action.VarName} = {action.Expression}");
+                    break;
+
+                case MacroActionKind.Log:
+                    builder.AppendLine(pad + $"log {action.Expression}");
+                    break;
+
+                case MacroActionKind.If:
+                    builder.AppendLine(pad + $"if {action.Expression}");
+                    indent++;
+                    break;
+
+                case MacroActionKind.ElseIf:
+                    builder.AppendLine(pad + $"elif {action.Expression}");
+                    indent++;
+                    break;
+
+                case MacroActionKind.Else:
+                    builder.AppendLine(pad + "else");
+                    indent++;
+                    break;
+
+                case MacroActionKind.While:
+                    builder.AppendLine(pad + $"while {action.Expression}");
+                    indent++;
+                    break;
+
+                case MacroActionKind.Loop:
+                    builder.AppendLine(pad + $"loop {action.Expression}");
+                    indent++;
+                    break;
+
+                case MacroActionKind.For:
+                    {
+                        var step = string.IsNullOrWhiteSpace(action.ParamC) || action.ParamC == "1" ? string.Empty : $" step {action.ParamC}";
+                        builder.AppendLine(pad + $"for {action.VarName} = {action.ParamA} to {action.ParamB}{step}");
+                        indent++;
+                        break;
+                    }
+
+                case MacroActionKind.Break:
+                    builder.AppendLine(pad + "break");
+                    break;
+
+                case MacroActionKind.Continue:
+                    builder.AppendLine(pad + "continue");
+                    break;
+
+                case MacroActionKind.EndBlock:
+                    builder.AppendLine(pad + "end");
                     break;
 
                 default:
-                    builder.AppendLine($"# 无法用脚本表达的动作：{action.Kind}（保留原动作，请用列表编辑）");
+                    builder.AppendLine(pad + $"# 无法用脚本表达的动作：{action.Kind}（保留原动作，请用列表编辑）");
                     break;
             }
         }
 
         return builder.ToString();
     }
+
+    private static string Param(MacroAction action, string expression, string fallback)
+        => string.IsNullOrWhiteSpace(expression) ? fallback : expression;
 
     private static string Combo(uint modifiers, uint virtualKey)
     {

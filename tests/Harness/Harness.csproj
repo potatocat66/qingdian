@@ -10,6 +10,7 @@
   <ItemGroup>
     <Compile Include="Program.cs" />
     <Compile Include="..\..\src\ScriptParser.cs" />
+    <Compile Include="..\..\src\ScriptEngine.cs" />
     <Compile Include="..\..\src\MacroStore.cs" />
     <Compile Include="..\..\src\Settings.cs" />
     <Compile Include="..\..\src\FaultGuard.cs" />

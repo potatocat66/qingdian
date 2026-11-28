@@ -1,4 +1,4 @@
-# QingDian (轻点)
+﻿# QingDian (轻点)
 
 > A lightweight, modern, scriptable automation tool for Windows:
 > auto-clicker, macros and recording/playback.
@@ -19,11 +19,12 @@
 - **Per-macro click profile** — each macro remembers its own mode and parameters
 - **Macros** — click / wait / key / scroll / find-color / find-image / call-macro
 - **Image search** — 8× pyramid prefilter + local refine + multi-scale (1.0 / 0.95 / 1.05); ~1.2 s for a 100×60 template on a 1920×1080 screen
-- **Script DSL** — `wait / click / move / key / scroll / loop … end`, bilingual keywords, per-line errors
+- **Script language v2** — variables, expressions, `if/elif/else`, `while`, `for`, `break/continue`, built-in functions; bilingual keywords, per-line errors
 - **Recorder** — mouse clicks, wheel, keyboard, modifier combos, mouse trajectories (with simplification)
 - **Tray** — close to tray and keep hotkeys alive; start/stop from the tray menu
 - **Fault isolation** — each feature is guarded independently; one failing feature cannot take down the others
 - **Config migration** — export/import a zip with macros, settings and image templates
+- **UI languages** — Simplified Chinese / English (switch in Settings, restart to apply)
 - **Windows 10 / 11** — minimum Windows 10 1809, PerMonitorV2 high-DPI aware
 
 ## Screenshots
@@ -83,7 +84,7 @@ Pick the right package on the [Releases](https://github.com/potatocat66/qingdian
 - **Lightweight**: install the .NET 10 Desktop Runtime and Windows App Runtime 1.8 first (see Requirements below)
 - **Portable**: bundles both runtimes — extract and run `WinUIClicker.exe`, nothing to install
 
-> The lightweight build is also mirrored in the repo: [`release/QingDian-win-x64-v1.0.0.zip`](release/QingDian-win-x64-v1.0.0.zip).
+> The lightweight build is also mirrored in the repo: [`release/QingDian-win-x64-v1.1.0.zip`](release/QingDian-win-x64-v1.1.0.zip).
 
 ## Project layout
 
@@ -130,6 +131,32 @@ dotnet run --project tests/Harness/Harness.csproj -c Release
 
 24 assertions covering the script parser, fault isolation and safe zip extraction (no GUI needed).
 
+
+## Script language
+
+The “Script…” dialog for a macro accepts a small language (keywords in English or Chinese, `#` / `//` comments):
+
+```text
+set total = 0
+for i = 1 to 5
+  set total = total + i
+end
+
+if total >= 15
+  click (random(0, 1920)) (random(0, 1080)) left
+  log "done: " + total
+end
+```
+
+- **Variables**: `set x = expression` (also `+= -= *= /=`, `$x` syntax)
+- **Expressions**: `+ - * / %`, comparisons, `&& || !`, parentheses, string concatenation
+- **Conditions**: `if / elif / else … end`
+- **Loops**: `while … end`, `for i = 1 to 10 [step 2] … end`, `loop 5 … end`
+- **Flow**: `break` / `continue`
+- **Built-ins**: `random randomf abs min max round floor ceil sqrt pow len upper lower contains str num`
+- **Built-in variables**: `mouse_x mouse_y screen_w screen_h now tick count`
+- **Expressions in commands**: `click (x + 10) (y * 2) left`, `wait 0.5 + 0.2`
+- **Safety limits**: 200k script characters, 20k actions; runaway loops are stopped by step/iteration limits
 ## Compatibility notes
 
 - **Elevated targets** — Windows UIPI blocks input from lower-integrity processes; use
@@ -158,3 +185,5 @@ You are responsible for any consequences of using this tool.
 ## License
 
 [MIT](LICENSE)
+
+

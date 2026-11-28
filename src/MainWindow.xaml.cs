@@ -1,4 +1,4 @@
-using System.Text.Json.Nodes;
+﻿using System.Text.Json.Nodes;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -53,6 +53,8 @@ public sealed partial class MainWindow : Window
         }
         catch { }
         _settings = AppSettings.Load();
+        Localization.SetLanguage(_settings.Language);
+        Title = Localization.T("轻点");
         EnsureUniqueHotkeys();
 
         MacroList.SelectionChanged += (_, _) => OnMacroSelectionChanged();
@@ -88,6 +90,10 @@ public sealed partial class MainWindow : Window
         SetupTray();
         ApplyTopmost(_settings.Topmost);
 
+        // 界面语言：启动时应用（切换后需重启）
+        Localization.SetLanguage(_settings.Language);
+        Localization.Apply(Content as FrameworkElement);
+
         // 功能被隔离熔断时，用设置页状态栏提示（不弹窗、不打断操作）
         FaultGuard.AutoDisabled += (feature, error) => DispatcherQueue.TryEnqueue(() =>
         {
@@ -117,6 +123,8 @@ public sealed partial class MainWindow : Window
             DispatcherQueue.TryEnqueue(() =>
             {
                 try { SettingsScroller.ChangeView(null, 0, null, true); } catch { }
+                // 新页签的内容是延迟实例化的，切换后补一次翻译
+                Localization.Apply(Content as FrameworkElement);
             });
         };
         if (Content is FrameworkElement rootElement)
@@ -125,6 +133,7 @@ public sealed partial class MainWindow : Window
             rootElement.Loaded += (_, _) =>
             {
                 try { SettingsScroller.ChangeView(null, 0, null, true); } catch { }
+                Localization.Apply(rootElement);
             };
         }
         AutoStartSwitch.Toggled += (_, _) =>
@@ -273,7 +282,7 @@ public sealed partial class MainWindow : Window
                 _settings.Save();
                 ApplyTheme();
                 ThemeButton.Content = text;
-                SettingsMessage.Text = "主题已切换";
+                SettingsMessage.Text = Localization.T("主题已切换");
                 UpdateSummary();
             };
             menu.Items.Add(entry);
@@ -306,6 +315,7 @@ public sealed partial class MainWindow : Window
             AutoHideSwitch.IsOn = _settings.AutoHideOnRun;
             AutoReplaySwitch.IsOn = _settings.AutoReplayAfterRecording;
             BeepKindBox.SelectedIndex = _settings.BeepKind switch { 0x30 => 1, 0x10 => 2, _ => 0 };
+            LanguageBox.SelectedIndex = string.Equals(_settings.Language, "en", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
             LegacyCompatSwitch.IsOn = _settings.LegacyClickCompat;
             Native.LegacyClickMode = _settings.LegacyClickCompat;
 
@@ -319,8 +329,8 @@ public sealed partial class MainWindow : Window
             _suppressToggle = false;
             UpdateSummary();
 
-            ToggleButton.Content = $"开始连点（{HotkeyCatalog.NameOf(_settings.ClickHotkey)}）";
-            MacroToggleButton.Content = $"开始宏（{HotkeyCatalog.NameOf(_settings.MacroHotkey)}）";
+            ToggleButton.Content = Localization.F("开始连点（{0}）", HotkeyCatalog.NameOf(_settings.ClickHotkey));
+            MacroToggleButton.Content = Localization.F("开始宏（{0}）", HotkeyCatalog.NameOf(_settings.MacroHotkey));
             UpdateClickLimitHint();
             ApplyRecorderOptionsUi();
         }
@@ -335,8 +345,8 @@ public sealed partial class MainWindow : Window
     {
         var limit = _settings.ClickLimit;
         ClickLimitHint.Text = limit > 0
-            ? $"次数上限：{limit} 次，到达后自动停止（可在「设置」里修改）"
-            : "次数上限：无限（可在「设置」里设置上限）";
+            ? Localization.F("次数上限：{0} 次，到达后自动停止（可在「设置」里修改）", limit)
+            : Localization.T("次数上限：无限（可在「设置」里设置上限）");
     }
 
     private void ApplyTheme()
@@ -487,7 +497,7 @@ public sealed partial class MainWindow : Window
     private void MarkDirty()
     {
         SaveSettingsButton.IsEnabled = true;
-        SettingsMessage.Text = "有未保存的改动";
+        SettingsMessage.Text = Localization.T("有未保存的改动");
     }
     private void OnSaveSettings(object sender, RoutedEventArgs e)
     {
@@ -511,7 +521,7 @@ public sealed partial class MainWindow : Window
         ApplySettingsToUi();
         _pendingClickKey = _pendingMacroKey = _pendingStopKey = null;
         SaveSettingsButton.IsEnabled = false;
-        SettingsMessage.Text = "已保存并生效";
+        SettingsMessage.Text = Localization.T("已保存并生效");
     }
 
     // ================= 热键 =================
@@ -531,9 +541,9 @@ public sealed partial class MainWindow : Window
             _keyHook.UpdateKeys(keys);
         }
 
-        ChipClick.Text = $"{HotkeyCatalog.NameOf(_settings.ClickHotkey)}  连点";
-        ChipMacro.Text = $"{HotkeyCatalog.NameOf(_settings.MacroHotkey)}  宏";
-        ChipStop.Text = $"{HotkeyCatalog.NameOf(_settings.EmergencyHotkey)}  紧急停止";
+        ChipClick.Text = $"{HotkeyCatalog.NameOf(_settings.ClickHotkey)}  {Localization.T("连点")}";
+        ChipMacro.Text = $"{HotkeyCatalog.NameOf(_settings.MacroHotkey)}  {Localization.T("宏")}";
+        ChipStop.Text = $"{HotkeyCatalog.NameOf(_settings.EmergencyHotkey)}  {Localization.T("紧急停止")}";
     }
     private void OnGlobalKeyDown(uint virtualKey)
     {
@@ -567,8 +577,8 @@ public sealed partial class MainWindow : Window
         StopMacro();
         ClickDot.Fill = StoppedBrush;
         MacroDot.Fill = StoppedBrush;
-        ClickStatus.Text = "已紧急停止";
-        MacroStatusText.Text = "已紧急停止";
+        ClickStatus.Text = Localization.T("已紧急停止");
+        MacroStatusText.Text = Localization.T("已紧急停止");
     }
 
     private void StartStatusTimer()
@@ -576,7 +586,7 @@ public sealed partial class MainWindow : Window
         _statusTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         _statusTimer.Tick += (_, _) => FaultGuard.Run("status", () =>
         {
-            if (_clickRunning) ClickStatus.Text = $"运行中 · {ModeLabel(_settings.ClickMode)} · 已点击 {Interlocked.Read(ref _clickCounter)} 次";
+            if (_clickRunning) ClickStatus.Text = Localization.F("运行中 · {0} · 已点击 {1} 次", ModeLabel(_settings.ClickMode), Interlocked.Read(ref _clickCounter));
         });
         _statusTimer.Start();
     }
@@ -647,11 +657,11 @@ public sealed partial class MainWindow : Window
             {
                 if (token.IsCancellationRequested) return;
                 var seconds = i;
-                DispatcherQueue.TryEnqueue(() => ClickStatus.Text = $"{seconds} 秒后开始…");
+                DispatcherQueue.TryEnqueue(() => ClickStatus.Text = Localization.F("{0} 秒后开始…", seconds));
                 Thread.Sleep(1000);
             }
 
-            DispatcherQueue.TryEnqueue(() => ClickStatus.Text = $"运行中…（{ModeLabel(mode)}）");
+            DispatcherQueue.TryEnqueue(() => ClickStatus.Text = Localization.F("运行中…（{0}）", ModeLabel(mode)));
             try
             {
                 bool ClickOnce(MouseButton target)
@@ -763,8 +773,8 @@ public sealed partial class MainWindow : Window
         });
 
         ClickStatus.Text = countdown > 0
-            ? $"{countdown} 秒后开始…（{ModeLabel(mode)}）"
-            : $"运行中…（{ModeLabel(mode)}）";
+            ? Localization.F("{0} 秒后开始…（{1}）", countdown, ModeLabel(mode))
+            : Localization.F("运行中…（{0}）", ModeLabel(mode));
         RefreshTrayState();
 
         if (_settings.AutoHideOnRun) HideToTray();
@@ -781,8 +791,8 @@ public sealed partial class MainWindow : Window
         _clickCts?.Cancel();
         _clickCts?.Dispose();
         _clickCts = null;
-        ToggleButton.Content = $"开始连点（{HotkeyCatalog.NameOf(_settings.ClickHotkey)}）";
-        ClickStatus.Text = $"已停止 · 共点击 {Interlocked.Read(ref _clickCounter)} 次";
+        ToggleButton.Content = Localization.F("开始连点（{0}）", HotkeyCatalog.NameOf(_settings.ClickHotkey));
+        ClickStatus.Text = Localization.F("已停止 · 共点击 {0} 次", Interlocked.Read(ref _clickCounter));
         Beep(false);
         ClickDot.Fill = IdleBrush;
         RefreshTrayState();
@@ -831,7 +841,7 @@ public sealed partial class MainWindow : Window
 
         if (MacroList.SelectedItem is not MacroInfo macro)
         {
-            MacroStatusText.Text = "请先在左侧选中一个宏";
+            MacroStatusText.Text = Localization.T("请先在左侧选中一个宏");
             MacroDot.Fill = StoppedBrush;
             return;
         }
@@ -846,7 +856,7 @@ public sealed partial class MainWindow : Window
         var all = _macros.ToList();
         var runner = new MacroRunner();
         runner.Status += message => DispatcherQueue.TryEnqueue(() => MacroDetailText.Text = message);
-        runner.CounterChanged += count => DispatcherQueue.TryEnqueue(() => MacroStatusText.Text = $"运行中 · 已执行 {count} 次");
+        runner.CounterChanged += count => DispatcherQueue.TryEnqueue(() => MacroStatusText.Text = Localization.F("运行中 · 已执行 {0} 次", count));
         var countdown = Math.Max(0, _settings.MacroCountdownSeconds);
 
         Task.Run(() =>
@@ -855,7 +865,7 @@ public sealed partial class MainWindow : Window
             {
                 if (token.IsCancellationRequested) return;
                 var seconds = i;
-                DispatcherQueue.TryEnqueue(() => MacroStatusText.Text = $"{seconds} 秒后开始：{macro.Name}");
+                DispatcherQueue.TryEnqueue(() => MacroStatusText.Text = Localization.F("{0} 秒后开始：{1}", seconds, macro.Name));
                 Thread.Sleep(1000);
             }
 
@@ -875,18 +885,18 @@ public sealed partial class MainWindow : Window
             DispatcherQueue.TryEnqueue(() =>
             {
                 _macroRunning = false;
-                MacroToggleButton.Content = $"开始宏（{HotkeyCatalog.NameOf(_settings.MacroHotkey)}）";
+                MacroToggleButton.Content = Localization.F("开始宏（{0}）", HotkeyCatalog.NameOf(_settings.MacroHotkey));
                 MacroDot.Fill = result == MacroRunResult.Completed ? IdleBrush : StoppedBrush;
                 MacroStatusText.Text = result switch
                 {
-                    MacroRunResult.Completed => "执行完成",
-                    MacroRunResult.Stopped => "已停止",
-                    _ => "执行失败（见日志）",
+                    MacroRunResult.Completed => Localization.T("执行完成"),
+                    MacroRunResult.Stopped => Localization.T("已停止"),
+                    _ => Localization.T("执行失败（见日志）"),
                 };
             });
         });
 
-        MacroStatusText.Text = countdown > 0 ? $"{countdown} 秒后开始：{macro.Name}" : $"运行中：{macro.Name}";
+        MacroStatusText.Text = countdown > 0 ? Localization.F("{0} 秒后开始：{1}", countdown, macro.Name) : Localization.F("运行中：{0}", macro.Name);
         RefreshTrayState();
 
         if (_settings.AutoHideOnRun) HideToTray();
@@ -900,7 +910,7 @@ public sealed partial class MainWindow : Window
         _macroCts?.Cancel();
         _macroCts?.Dispose();
         _macroCts = null;
-        MacroToggleButton.Content = $"开始宏（{HotkeyCatalog.NameOf(_settings.MacroHotkey)}）";
+        MacroToggleButton.Content = Localization.F("开始宏（{0}）", HotkeyCatalog.NameOf(_settings.MacroHotkey));
         MacroStatusText.Text = "已停止";
         MacroDot.Fill = IdleBrush;
         RefreshTrayState();
@@ -1034,7 +1044,7 @@ public sealed partial class MainWindow : Window
             MacroActionKind.FindColor => 4,
             MacroActionKind.FindImage => 5,
             MacroActionKind.ExecuteMacro => 6,
-            _ => 0,
+            _ => -1,   // 脚本控制语句（if/while/set…）请在脚本编辑器中修改
         };
         ActXBox.Value = action.X;
         ActYBox.Value = action.Y;
@@ -1062,13 +1072,18 @@ public sealed partial class MainWindow : Window
         PanelImage.Visibility = index == 5 ? Visibility.Visible : Visibility.Collapsed;
         PanelCall.Visibility = index == 6 ? Visibility.Visible : Visibility.Collapsed;
     }
-
     private void OnApplyAction(object sender, RoutedEventArgs e)
     {
         var index = ActionsList.SelectedIndex;
         if (index < 0 || index >= _editingActions.Count)
         {
             MacroMessage.Text = "先选中一个动作";
+            return;
+        }
+
+        if (ActTypeBox.SelectedIndex < 0)
+        {
+            MacroMessage.Text = "脚本控制语句请在「脚本…」编辑器中修改";
             return;
         }
 
@@ -1139,7 +1154,10 @@ public sealed partial class MainWindow : Window
             FontSize = 12,
             Opacity = 0.7,
             TextWrapping = TextWrapping.Wrap,
-            Text = "命令：wait 0.5 ｜ click [x y] left/right/middle ｜ move x y ｜ key ctrl+shift+s ｜ scroll up 3 ｜ loop 5 … end（# 开头是注释）",
+            Text = "脚本 v2：wait 0.5 ｜ click [x y] left/right/middle ｜ move x y ｜ key ctrl+shift+s ｜ scroll up 3\n" +
+                   "变量：set x = 1 + 2 ｜ 条件：if x > 3 … elif … else … end ｜ 循环：while x < 10 … end ｜ loop 5 … end ｜ for i = 1 to 10 … end\n" +
+                   "函数：random(a,b) abs min max round floor ceil sqrt pow len upper lower contains str num ｜ 变量：mouse_x mouse_y screen_w screen_h count\n" +
+                   "控制：break / continue ｜ 日志：log \"文本\" ｜ # 或 // 开头是注释",
         };
 
         var panel = new StackPanel { Spacing = 8 };
@@ -1233,6 +1251,12 @@ public sealed partial class MainWindow : Window
 
         try
         {
+            var structureError = ScriptRuntime.Validate(_editingActions);
+            if (structureError is not null)
+            {
+                MacroMessage.Text = "脚本结构错误：" + structureError;
+                return;
+            }
 
             var node = JsonNode.Parse(await File.ReadAllTextAsync(macro.FilePath)) ?? new JsonObject();
             node["Name"] = macro.Name;
@@ -1319,6 +1343,30 @@ public sealed partial class MainWindow : Window
             case MacroActionKind.ExecuteMacro:
                 obj["TargetMacroName"] = action.TargetMacroName;
                 obj["Mode"] = action.TransferMode;
+                break;
+
+            // 脚本语言 v2
+            case MacroActionKind.SetVariable:
+                obj["VarName"] = action.VarName;
+                obj["Expression"] = action.Expression;
+                break;
+            case MacroActionKind.If:
+            case MacroActionKind.ElseIf:
+            case MacroActionKind.While:
+            case MacroActionKind.Loop:
+            case MacroActionKind.Log:
+                obj["Expression"] = action.Expression;
+                break;
+            case MacroActionKind.For:
+                obj["VarName"] = action.VarName;
+                obj["ParamA"] = action.ParamA;
+                obj["ParamB"] = action.ParamB;
+                obj["ParamC"] = action.ParamC;
+                break;
+            case MacroActionKind.Break:
+            case MacroActionKind.Continue:
+            case MacroActionKind.Else:
+            case MacroActionKind.EndBlock:
                 break;
         }
 
@@ -1593,9 +1641,9 @@ public sealed partial class MainWindow : Window
 
     private string TrayTip()
     {
-        if (_clickRunning) return "轻点 · 连点中";
-        if (_macroRunning) return "轻点 · 宏运行中";
-        return "轻点 · 后台运行";
+        if (_clickRunning) return Localization.T("轻点 · 连点中");
+        if (_macroRunning) return Localization.T("轻点 · 宏运行中");
+        return Localization.T("轻点 · 后台运行");
     }
 
     private void RefreshTrayState()
@@ -1775,14 +1823,14 @@ public sealed partial class MainWindow : Window
             : "连点进行中：停止后才能修改模式（按 F8 或 F12）";
     }
 
-    private static string ModeLabel(string mode) => mode switch
+    private static string ModeLabel(string mode) => Localization.T(mode switch
     {
         "Double" => "双击",
         "Hold" => "长按",
         "Alternate" => "左右交替",
         "Burst" => "连点后停顿",
         _ => "单点",
-    };
+    });
 
     private void OnClickModeChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -2250,6 +2298,7 @@ public sealed partial class MainWindow : Window
                 LastMacroName = _settings.LastMacroName,
                 AccentColor = _settings.AccentColor,
                 SoundFeedback = _settings.SoundFeedback,
+                Language = _settings.Language,
                 LastTabIndex = _settings.LastTabIndex,
                 MinimizeToTray = _settings.MinimizeToTray,
                 StartMinimized = _settings.StartMinimized,
@@ -2427,9 +2476,21 @@ public sealed partial class MainWindow : Window
 
         ApplyTopmost(_settings.Topmost);
         UpdateSummary();
-        SettingsMessage.Text = "已保存并生效";
+        SettingsMessage.Text = Localization.T("已保存并生效");
     }
 
+    /// <summary>语言切换：保存后重启生效（设置页遵循「保存设置」模型）。</summary>
+    private void OnLanguageChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_settingsReady || LanguageBox.SelectedIndex < 0) return;
+
+        var language = LanguageBox.SelectedIndex == 1 ? "en" : "zh";
+        if (string.Equals(_settings.Language, language, StringComparison.OrdinalIgnoreCase)) return;
+
+        _settings.Language = language;
+        MarkDirty();
+        SettingsMessage.Text = Localization.T("语言已修改，保存并重启后生效");
+    }
     private void OnBehaviorOptionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_suppressToggle) return;
@@ -2454,14 +2515,14 @@ public sealed partial class MainWindow : Window
 
         SummaryTheme.Text = _settings.Theme switch
         {
-            "Light" => $"浅色 · {_settings.AccentColor}",
-            "Dark" => $"深色 · {_settings.AccentColor}",
-            _ => $"跟随系统 · {_settings.AccentColor}",
+            "Light" => $"{Localization.T("浅色")} · {_settings.AccentColor}",
+            "Dark" => $"{Localization.T("深色")} · {_settings.AccentColor}",
+            _ => $"{Localization.T("跟随系统")} · {_settings.AccentColor}",
         };
 
         SummaryTray.Text = _settings.MinimizeToTray
-            ? (_settings.AutoHideOnRun ? "托盘 · 运行时隐藏" : "托盘常驻")
-            : "关闭即退出";
+            ? Localization.T(_settings.AutoHideOnRun ? "托盘 · 运行时隐藏" : "托盘常驻")
+            : Localization.T("关闭即退出");
     }
 
     private void OnTrayOptionChanged()
@@ -2471,7 +2532,7 @@ public sealed partial class MainWindow : Window
         _settings.StartMinimized = StartMinimizedSwitch.IsOn;
         _settings.Save();
         UpdateSummary();
-        SettingsMessage.Text = "托盘设置已保存";
+        SettingsMessage.Text = Localization.T("托盘设置已保存");
     }
 
     private static readonly IntPtr HWND_TOPMOST = new(-1);
@@ -2570,9 +2631,13 @@ public sealed partial class MainWindow : Window
             IntervalHint.Text = string.Empty;
             return;
         }
-        IntervalHint.Text = $"≈ 每秒 {Math.Round(1000d / value, 1)} 次";
+        IntervalHint.Text = Localization.F("≈ 每秒 {0} 次", Math.Round(1000d / value, 1));
     }
 }
+
+
+
+
 
 
 

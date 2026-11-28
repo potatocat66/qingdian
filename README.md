@@ -1,4 +1,4 @@
-# 轻点 · QingDian
+﻿# 轻点 · QingDian
 
 > 轻量、现代、可脚本化的 Windows 自动化工具：连点 / 宏 / 录制回放。
 > A lightweight, modern, scriptable automation tool for Windows.
@@ -19,11 +19,12 @@
 - **每个宏独立点击配置**：选中宏自动套用，修改即写回
 - **宏系统**：点击 / 等待 / 按键 / 滚轮 / 找色 / 找图 / 调用宏
 - **找图**：8 倍金字塔粗筛 + 局部精修 + 多尺度（1.0 / 0.95 / 1.05），全屏 1920×1080 约 1.2 秒
-- **脚本 DSL**：`wait / click / move / key / scroll / loop … end`，中英双语，行号报错
+- **脚本语言 v2**：变量、表达式、`if/elif/else`、`while`、`for`、`break/continue`、内置函数，中英双语、行号报错
 - **录制回放**：鼠标点击、滚轮、键盘、组合键、鼠标轨迹，轨迹可自动简化
 - **托盘后台**：点 × 收进托盘继续响应热键；托盘菜单直接开始/停止
 - **故障隔离**：每个功能独立熔断，单个功能异常不影响其它功能
 - **配置迁移**：导出/导入 zip（含宏、设置、找图模板）
+- **界面多语言**：简体中文 / English（设置页切换，重启生效）
 - **Win10 / Win11**：最低 Windows 10 1809，PerMonitorV2 高 DPI
 
 ## 截图
@@ -83,7 +84,7 @@ winget install Microsoft.WindowsAppRuntime.1.8
 - **轻量版**：先按下方「系统要求」安装 .NET 10 Desktop Runtime 与 Windows App Runtime 1.8
 - **免安装版**：自带 .NET 与 WinUI 运行时，解压后双击 `WinUIClicker.exe` 即可，适合不想装运行库或换机临时使用
 
-> 仓库内也放了一份轻量版：[`release/QingDian-win-x64-v1.0.0.zip`](release/QingDian-win-x64-v1.0.0.zip)。
+> 仓库内也放了一份轻量版：[`release/QingDian-win-x64-v1.1.0.zip`](release/QingDian-win-x64-v1.1.0.zip)。
 
 ## 项目结构
 
@@ -143,6 +144,38 @@ dotnet run --project tests/Harness/Harness.csproj -c Release
 
 覆盖脚本解析、功能隔离、安全解包共 24 项断言（无需 GUI 环境）。
 
+
+## 脚本语言
+
+宏的「脚本…」里支持一套迷你语言（关键字中英文均可，`#` 或 `//` 注释）：
+
+```text
+set total = 0
+for i = 1 to 5
+  set total = total + i
+end
+
+while total < 20
+  click (random(0, 1920)) (random(0, 1080)) left
+  set total = total + 1
+end
+
+if total >= 20
+  log "完成，总计 " + total
+else
+  log "未完成"
+end
+```
+
+- **变量**：`set x = 表达式`（也支持 `+= -= *= /=`、`$x` 写法）
+- **表达式**：`+ - * / %`、比较、`&& || !`、括号、字符串拼接
+- **条件**：`if / elif / else … end`
+- **循环**：`while … end`、`for i = 1 to 10 [step 2] … end`、`loop 5 … end`
+- **跳转**：`break` / `continue`
+- **内置函数**：`random randomf abs min max round floor ceil sqrt pow len upper lower contains str num`
+- **内置变量**：`mouse_x mouse_y screen_w screen_h now tick count`
+- **命令参数可写表达式**：`click (x + 10) (y * 2) left`、`wait 0.5 + 0.2`
+- **安全限制**：单脚本 ≤ 20 万字符、≤ 2 万个动作；死循环会被步数/次数上限自动停止
 ## 兼容性
 
 - **以管理员运行的程序**：Windows UIPI 限制，需要点「以管理员身份重启」后再操作
@@ -168,3 +201,5 @@ dotnet run --project tests/Harness/Harness.csproj -c Release
 ## 许可证
 
 [MIT](LICENSE)
+
+

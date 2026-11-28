@@ -26,6 +26,9 @@ public sealed class AppSettings
     /// <summary>主题：System / Light / Dark。</summary>
     public string Theme { get; set; } = "System";
 
+    /// <summary>界面语言：zh（简体中文）/ en（English），重启后生效。</summary>
+    public string Language { get; set; } = "zh";
+
     /// <summary>是否为连点启动也加倒计时。</summary>
     public bool ClickCountdown { get; set; }
 
