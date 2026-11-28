@@ -1,8 +1,13 @@
 param(
-    [switch]$Zip
+    [switch]$Zip,
+    [string]$DotnetPath = 'dotnet'
 )
 
 $ErrorActionPreference = 'Stop'
+
+if (-not (Get-Command $DotnetPath -ErrorAction SilentlyContinue)) {
+    throw "dotnet SDK not found: $DotnetPath (install .NET 10 SDK or pass -DotnetPath)"
+}
 
 $root = Split-Path -Parent $PSScriptRoot
 $project = Join-Path $root 'WinuiClicker.csproj'
@@ -11,7 +16,7 @@ $dist = Join-Path $root 'dist'
 $out = Join-Path $dist 'app'
 
 Write-Host '==> Building...' -ForegroundColor Cyan
-& dotnet build $project -c Release -r win-x64
+& $DotnetPath build $project -c Release -r win-x64
 if ($LASTEXITCODE -ne 0) {
     throw "Build failed (exit $LASTEXITCODE)"
 }
