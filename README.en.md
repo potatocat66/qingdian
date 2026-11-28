@@ -24,7 +24,8 @@
 - **Tray** — close to tray and keep hotkeys alive; start/stop from the tray menu
 - **Fault isolation** — each feature is guarded independently; one failing feature cannot take down the others
 - **Config migration** — export/import a zip with macros, settings and image templates
-- **UI languages** — Simplified Chinese / English (switch in Settings, restart to apply)
+- **UI languages** — Simplified Chinese / English (switch in Settings, applies instantly)
+- **Beginner friendly** — first-run three-step guide plus built-in Help
 - **Windows 10 / 11** — minimum Windows 10 1809, PerMonitorV2 high-DPI aware
 
 ## Screenshots
@@ -84,7 +85,7 @@ Pick the right package on the [Releases](https://github.com/potatocat66/qingdian
 - **Lightweight**: install the .NET 10 Desktop Runtime and Windows App Runtime 1.8 first (see Requirements below)
 - **Portable**: bundles both runtimes — extract and run `WinUIClicker.exe`, nothing to install
 
-> The lightweight build is also mirrored in the repo: [`release/QingDian-win-x64-v1.1.0.zip`](release/QingDian-win-x64-v1.1.0.zip).
+> The lightweight build is also mirrored in the repo: [`release/QingDian-win-x64-v1.2.0.zip`](release/QingDian-win-x64-v1.2.0.zip).
 
 ## Project layout
 
@@ -185,5 +186,6 @@ You are responsible for any consequences of using this tool.
 ## License
 
 [MIT](LICENSE)
+
 
 

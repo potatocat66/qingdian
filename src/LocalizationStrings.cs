@@ -10,7 +10,27 @@ internal static class LocalizationStrings
         ["界面语言已切换，保存后记住"] = "Display language switched. Save settings to keep it.",
         ["轻点"] = "QingDian",
         ["程序已隐藏到托盘，双击托盘图标可恢复"] = "QingDian is hidden in the tray. Double-click the tray icon to restore it.",
-        ["当前："] = "Current: ",        [" · 抖动 ±{0}ms/±{1}px"] = " · jitter ±{0} ms/±{1} px",
+        ["当前："] = "Current: ",        ["帮助"] = "Help",
+        ["欢迎使用轻点"] = "Welcome to QingDian",
+        ["三步上手"] = "Three steps to get started",
+        ["1. 把鼠标移到要点击的位置"] = "1. Move the mouse to where you want to click",
+        ["2. 按 F8 开始连点，按 F12 随时停止"] = "2. Press F8 to start clicking; F12 stops anytime",
+        ["3. 需要重复一套操作？去「录制回放」录一遍即可"] = "3. Repeating a sequence? Record it once in Recording & playback",
+        ["不再显示"] = "Don't show again",
+        ["开始使用"] = "Get started",
+        ["查看帮助"] = "View help",
+        ["使用帮助"] = "Help",
+        ["知道了"] = "Got it",
+        ["F8 开始/停止连点 · F9 开始/停止宏 · F12 紧急停止"] = "F8 start/stop clicking · F9 start/stop macro · F12 emergency stop",
+        ["快速开始"] = "Quick start",
+        ["1. 设置点击间隔，按 F8 开始，按 F12 停止"] = "1. Set the click interval, press F8 to start, F12 to stop",
+        ["2. 宏：在「鼠标宏」里新建动作或录制一段，按 F9 运行"] = "2. Macros: add actions or record a sequence in Mouse macros, press F9 to run",
+        ["3. 脚本：点「脚本…」支持变量、条件、循环，一行行写清楚"] = "3. Scripts: click “Script…” — supports variables, conditions and loops, one command per line",
+        ["小技巧"] = "Tips",
+        ["· 点 × 会收进托盘，热键继续有效"] = "· Closing the window hides it to the tray; hotkeys keep working",
+        ["· 程序以管理员运行时才能操作管理员程序"] = "· To automate elevated apps, restart QingDian as administrator",
+        ["· 设置页可切换界面语言（即时生效）"] = "· Switch the UI language in Settings (applies instantly)",
+        ["打开 GitHub 文档"] = "Open GitHub docs",        [" · 抖动 ±{0}ms/±{1}px"] = " · jitter ±{0} ms/±{1} px",
         [" 步长 {0}"] = " step {0}",
         [" 副本"] = " copy",
         ["# 表达式可用变量与函数，例如 set x = random(10, 200)"] = "# Expressions can use variables and functions, e.g. set x = random(10, 200)",
@@ -428,5 +448,6 @@ internal static class LocalizationStrings
         ["左右交替"] = "Alternate left/right",
     };
 }
+
 
 

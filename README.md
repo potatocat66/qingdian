@@ -24,7 +24,8 @@
 - **托盘后台**：点 × 收进托盘继续响应热键；托盘菜单直接开始/停止
 - **故障隔离**：每个功能独立熔断，单个功能异常不影响其它功能
 - **配置迁移**：导出/导入 zip（含宏、设置、找图模板）
-- **界面多语言**：简体中文 / English（设置页切换，重启生效）
+- **界面多语言**：简体中文 / English（设置页切换，立即生效）
+- **新手友好**：首次启动三步引导 + 页头内置帮助
 - **Win10 / Win11**：最低 Windows 10 1809，PerMonitorV2 高 DPI
 
 ## 截图
@@ -84,7 +85,7 @@ winget install Microsoft.WindowsAppRuntime.1.8
 - **轻量版**：先按下方「系统要求」安装 .NET 10 Desktop Runtime 与 Windows App Runtime 1.8
 - **免安装版**：自带 .NET 与 WinUI 运行时，解压后双击 `WinUIClicker.exe` 即可，适合不想装运行库或换机临时使用
 
-> 仓库内也放了一份轻量版：[`release/QingDian-win-x64-v1.1.0.zip`](release/QingDian-win-x64-v1.1.0.zip)。
+> 仓库内也放了一份轻量版：[`release/QingDian-win-x64-v1.2.0.zip`](release/QingDian-win-x64-v1.2.0.zip)。
 
 ## 项目结构
 
@@ -201,5 +202,6 @@ end
 ## 许可证
 
 [MIT](LICENSE)
+
 
 

@@ -43,6 +43,7 @@
                         <Border Background="{StaticResource AccentTintBrush}" CornerRadius="999" Padding="9,2">
                             <TextBlock x:Name="ChipStop" FontSize="12" />
                         </Border>
+                        <HyperlinkButton Content="帮助" FontSize="12" Padding="8,2" Click="OnShowHelp" />
                     </StackPanel>
                 </StackPanel>
             </StackPanel>
@@ -896,6 +897,7 @@
         </TabView>
     </Grid>
 </Window>
+
 
 
 

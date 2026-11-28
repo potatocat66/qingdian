@@ -130,10 +130,11 @@ public sealed partial class MainWindow : Window
         if (Content is FrameworkElement rootElement)
         {
             // 首帧渲染后把设置页滚到顶部，避免一进来就停在中间
-            rootElement.Loaded += (_, _) =>
+            rootElement.Loaded += async (_, _) =>
             {
                 try { SettingsScroller.ChangeView(null, 0, null, true); } catch { }
                 Localization.Apply(rootElement);
+                if (!_settings.OnboardingDone) await ShowWelcomeAsync();
             };
         }
         AutoStartSwitch.Toggled += (_, _) =>
@@ -2503,6 +2504,113 @@ public sealed partial class MainWindow : Window
         SettingsMessage.Text = Localization.T("界面语言已切换，保存后记住");
     }
 
+    private bool _welcomeShown;
+
+    private async void OnShowHelp(object sender, RoutedEventArgs e) => await ShowHelpDialogAsync();
+
+    /// <summary>首次启动引导：三句话说明怎么用。</summary>
+    private async Task ShowWelcomeAsync()
+    {
+        if (_welcomeShown) return;
+        _welcomeShown = true;
+
+        var panel = new StackPanel { Spacing = 10 };
+        panel.Children.Add(new TextBlock
+        {
+            Text = Localization.T("三步上手"),
+            FontSize = 16,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+        });
+        foreach (var line in new[]
+                 {
+                     Localization.T("1. 把鼠标移到要点击的位置"),
+                     Localization.T("2. 按 F8 开始连点，按 F12 随时停止"),
+                     Localization.T("3. 需要重复一套操作？去「录制回放」录一遍即可"),
+                 })
+        {
+            panel.Children.Add(new TextBlock { Text = line, TextWrapping = TextWrapping.Wrap });
+        }
+
+        var hide = new CheckBox { Content = Localization.T("不再显示") };
+
+        var dialog = new ContentDialog
+        {
+            Title = Localization.T("欢迎使用轻点"),
+            Content = new StackPanel { Spacing = 8, Children = { panel, hide } },
+            PrimaryButtonText = Localization.T("开始使用"),
+            SecondaryButtonText = Localization.T("查看帮助"),
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = Content.XamlRoot,
+        };
+
+        var result = await dialog.ShowAsync();
+        if (result == ContentDialogResult.Secondary) await ShowHelpDialogAsync();
+
+        if (hide.IsChecked == true)
+        {
+            _settings.OnboardingDone = true;
+            _settings.Save();
+        }
+    }
+
+    /// <summary>内置帮助：热键、快速开始、脚本与文档入口。</summary>
+    private async Task ShowHelpDialogAsync()
+    {
+        var panel = new StackPanel { Spacing = 10 };
+
+        void Section(string title, params string[] lines)
+        {
+            panel.Children.Add(new TextBlock
+            {
+                Text = title,
+                FontSize = 15,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Margin = new Thickness(0, 6, 0, 0),
+            });
+            foreach (var line in lines)
+            {
+                panel.Children.Add(new TextBlock { Text = line, TextWrapping = TextWrapping.Wrap, FontSize = 13 });
+            }
+        }
+
+        Section(Localization.T("热键"),
+            Localization.T("F8 开始/停止连点 · F9 开始/停止宏 · F12 紧急停止"));
+
+        Section(Localization.T("快速开始"),
+            Localization.T("1. 设置点击间隔，按 F8 开始，按 F12 停止"),
+            Localization.T("2. 宏：在「鼠标宏」里新建动作或录制一段，按 F9 运行"),
+            Localization.T("3. 脚本：点「脚本…」支持变量、条件、循环，一行行写清楚"));
+
+        Section(Localization.T("小技巧"),
+            Localization.T("· 点 × 会收进托盘，热键继续有效"),
+            Localization.T("· 程序以管理员运行时才能操作管理员程序"),
+            Localization.T("· 设置页可切换界面语言（即时生效）"));
+
+        var docs = new HyperlinkButton
+        {
+            Content = Localization.T("打开 GitHub 文档"),
+            Padding = new Thickness(0),
+        };
+        docs.Click += (_, _) =>
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                    "https://github.com/potatocat66/qingdian") { UseShellExecute = true });
+            }
+            catch { }
+        };
+        panel.Children.Add(docs);
+
+        var dialog = new ContentDialog
+        {
+            Title = Localization.T("使用帮助"),
+            Content = new ScrollViewer { Content = panel, MaxHeight = 460 },
+            CloseButtonText = Localization.T("知道了"),
+            XamlRoot = Content.XamlRoot,
+        };
+        await dialog.ShowAsync();
+    }
     /// <summary>页头热键胶囊按当前语言重建。</summary>
     private void RefreshHeaderChips()
     {
@@ -2667,6 +2775,7 @@ public sealed partial class MainWindow : Window
         IntervalHint.Text = Localization.F("≈ 每秒 {0} 次", Math.Round(1000d / value, 1));
     }
 }
+
 
 
 

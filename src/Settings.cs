@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 
 namespace WinuiClicker;
 
@@ -52,6 +52,9 @@ public sealed class AppSettings
 
     /// <summary>启动后直接隐藏到托盘。</summary>
     public bool StartMinimized { get; set; }
+
+    /// <summary>是否已完成首次启动引导。</summary>
+    public bool OnboardingDone { get; set; }
 
     /// <summary>是否已经提示过「已隐藏到托盘」。</summary>
     public bool TrayHintShown { get; set; }
@@ -241,4 +244,5 @@ public static class HotkeyCatalog
         return $"0x{key:X2}";
     }
 }
+
 
