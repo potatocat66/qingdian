@@ -1690,8 +1690,10 @@ public sealed partial class MainWindow : Window
             if (!_settings.TrayHintShown)
             {
                 _settings.TrayHintShown = true;
-                _tray?.ShowBalloon(hwnd, "仍在后台运行",
-                    $"点托盘图标可重新打开；{HotkeyCatalog.NameOf(_settings.ClickHotkey)} 连点、{HotkeyCatalog.NameOf(_settings.MacroHotkey)} 宏、{HotkeyCatalog.NameOf(_settings.EmergencyHotkey)} 紧急停止");
+                _tray?.ShowBalloon(hwnd, Localization.T("仍在后台运行"),
+                    Localization.IsEnglish
+                        ? $"Click the tray icon to reopen; {HotkeyCatalog.NameOf(_settings.ClickHotkey)} click, {HotkeyCatalog.NameOf(_settings.MacroHotkey)} macro, {HotkeyCatalog.NameOf(_settings.EmergencyHotkey)} emergency stop"
+                        : $"点托盘图标可重新打开；{HotkeyCatalog.NameOf(_settings.ClickHotkey)} 连点、{HotkeyCatalog.NameOf(_settings.MacroHotkey)} 宏、{HotkeyCatalog.NameOf(_settings.EmergencyHotkey)} 紧急停止");
             }
         }
         catch { }

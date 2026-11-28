@@ -11,3 +11,4 @@
 - 免安装版 SHA256：`b63e44f26423188cee2c001476243859deeedb2405c74663aea92a0fdaae863e`
 
 使用说明见 zip 内 README.txt 与仓库 README.md。
+

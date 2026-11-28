@@ -187,6 +187,25 @@ namespace ScriptTest
             var reparsed = ScriptParser.Parse(exportText);
             Check("控制流导出往返", reparsed.Ok && reparsed.Actions.Count == sum.Actions.Count,
                 $"count={reparsed.Actions.Count} err={string.Join("; ", reparsed.Errors)}");
+
+            // if/elif/else 结构导出后再解析
+            var branchText = ScriptParser.Export(branch.Actions);
+            var branchBack = ScriptParser.Parse(branchText);
+            Check("if/elif 导出往返", branchBack.Ok && branchBack.Actions.Count == branch.Actions.Count,
+                $"count={branchBack.Actions.Count} err={string.Join("; ", branchBack.Errors)}");
+
+            // while + if + break 组合结构可保存（结构校验通过）
+            var mixed = ScriptParser.Parse("""
+                set i = 0
+                while i < 5
+                  set i = i + 1
+                  if i == 3
+                    break
+                  end
+                end
+                """);
+            Check("混合结构校验通过", mixed.Ok && ScriptRuntime.Validate(mixed.Actions) is null,
+                $"err={string.Join("; ", mixed.Errors)}");
         }
 
         private static double EvalText(string text)
