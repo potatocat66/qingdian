@@ -1,5 +1,6 @@
 param(
     [switch]$Zip,
+    [switch]$SelfContained,
     [string]$DotnetPath = 'dotnet'
 )
 
@@ -16,7 +17,12 @@ $dist = Join-Path $root 'dist'
 $out = Join-Path $dist 'app'
 
 Write-Host '==> Building...' -ForegroundColor Cyan
-& $DotnetPath build $project -c Release -r win-x64
+$buildArgs = @('build', $project, '-c', 'Release', '-r', 'win-x64')
+if ($SelfContained) {
+    $buildArgs += '-p:SelfContained=true'
+    $buildArgs += '-p:WindowsAppSDKSelfContained=true'
+}
+& $DotnetPath @buildArgs
 if ($LASTEXITCODE -ne 0) {
     throw "Build failed (exit $LASTEXITCODE)"
 }
@@ -33,7 +39,8 @@ $size = (Get-ChildItem $out -Recurse -File | Measure-Object Length -Sum).Sum / 1
 Write-Host ("==> Done: {0} ({1:N2} MB)" -f $out, $size) -ForegroundColor Green
 
 if ($Zip) {
-    $zipFile = Join-Path $dist 'QingDian-win-x64.zip'
+    $zipName = if ($SelfContained) { 'QingDian-win-x64-selfcontained.zip' } else { 'QingDian-win-x64.zip' }
+    $zipFile = Join-Path $dist $zipName
     if (Test-Path $zipFile) {
         Remove-Item $zipFile -Force
     }

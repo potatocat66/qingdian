@@ -48,6 +48,8 @@ All hotkeys are configurable in Settings. Prefer keys not used by your games.
 
 ## Requirements
 
+> Skip this section with the **portable** build — no runtime installation is needed.
+
 - Windows 10 1809 (build 17763) or newer / Windows 11 (x64)
 - [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download) (x64)
 - [Windows App Runtime 1.8](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads)
@@ -71,10 +73,17 @@ Or download manually:
 
 ## Download
 
-- **Recommended**: grab `QingDian-win-x64.zip` from [Releases](https://github.com/potatocat66/qingdian/releases)
-- **Prebuilt in repo**: [`release/QingDian-win-x64-v1.0.0.zip`](release/QingDian-win-x64-v1.0.0.zip) (10.41 MB)
+Pick the right package on the [Releases](https://github.com/potatocat66/qingdian/releases) page:
 
-Extract it and run `WinUIClicker.exe`. Install the .NET 10 Desktop Runtime and Windows App Runtime 1.8 first.
+| Edition | File | Size | Runtime install needed |
+|---|---|---|---|
+| **Lightweight (recommended)** | `QingDian-win-x64.zip` | 10.4 MB | yes (once) |
+| **Portable** | `QingDian-win-x64-selfcontained.zip` | 84.2 MB | **no** |
+
+- **Lightweight**: install the .NET 10 Desktop Runtime and Windows App Runtime 1.8 first (see Requirements below)
+- **Portable**: bundles both runtimes — extract and run `WinUIClicker.exe`, nothing to install
+
+> The lightweight build is also mirrored in the repo: [`release/QingDian-win-x64-v1.0.0.zip`](release/QingDian-win-x64-v1.0.0.zip).
 
 ## Project layout
 

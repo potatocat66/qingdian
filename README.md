@@ -48,6 +48,8 @@
 
 ## 系统要求
 
+> 使用**免安装版**可跳过本节，无需安装任何运行库。
+
 - Windows 10 1809（build 17763）及以上 / Windows 11（x64）
 - [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download)（x64）
 - [Windows App Runtime 1.8](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads)
@@ -71,10 +73,17 @@ winget install Microsoft.WindowsAppRuntime.1.8
 
 ## 下载
 
-- **推荐**：前往 [Releases](https://github.com/potatocat66/qingdian/releases) 下载 `QingDian-win-x64.zip`
-- **仓库内**也放了预编译包：[`release/QingDian-win-x64-v1.0.0.zip`](release/QingDian-win-x64-v1.0.0.zip)（10.41 MB）
+前往 [Releases](https://github.com/potatocat66/qingdian/releases) 选择适合的包：
 
-解压后运行 `WinUIClicker.exe`；需要先安装 .NET 10 Desktop Runtime 与 Windows App Runtime 1.8。
+| 版本 | 文件 | 大小 | 需要安装运行库 |
+|---|---|---|---|
+| **轻量版（推荐）** | `QingDian-win-x64.zip` | 10.4 MB | 需要（装一次） |
+| **免安装版** | `QingDian-win-x64-selfcontained.zip` | 84.2 MB | **不需要** |
+
+- **轻量版**：先按下方「系统要求」安装 .NET 10 Desktop Runtime 与 Windows App Runtime 1.8
+- **免安装版**：自带 .NET 与 WinUI 运行时，解压后双击 `WinUIClicker.exe` 即可，适合不想装运行库或换机临时使用
+
+> 仓库内也放了一份轻量版：[`release/QingDian-win-x64-v1.0.0.zip`](release/QingDian-win-x64-v1.0.0.zip)。
 
 ## 项目结构
 
